@@ -240,6 +240,42 @@
             object-fit: cover !important;
         }
 
+    
+        .callout-section { margin-top: 2rem; }
+        .callout-wrap {
+            background: #0a0a0c;
+            border: 1px solid var(--border, #2a2a2e);
+            border-radius: 14px;
+            padding: 1rem;
+            overflow-x: auto;
+        }
+        .callout-svg {
+            width: 100%;
+            max-width: 960px;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+        }
+        .callout-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem 1.2rem;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            color: var(--text-muted, #aaa);
+        }
+        .callout-legend span {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        .callout-dot {
+            width: 18px; height: 18px; border-radius: 50%;
+            background: #e10600; color: #fff;
+            font-size: 0.7rem; font-weight: 700;
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+
     </style>
 </head>
 <body>
@@ -295,6 +331,111 @@
 <div class="map-cards"><div class="map-card"><img loading="lazy" onerror="this.style.opacity=0.3" src="rules/maps/raid.jpg" alt="Raid" loading="lazy" referrerpolicy="no-referrer"><span>Raid</span></div><div class="map-card"><img loading="lazy" onerror="this.style.opacity=0.3" src="rules/maps/standoff.jpg" alt="Standoff" loading="lazy" referrerpolicy="no-referrer"><span>Standoff</span></div><div class="map-card"><img loading="lazy" onerror="this.style.opacity=0.3" src="rules/maps/crossroads.jpg" alt="Crossroads" loading="lazy" referrerpolicy="no-referrer"><span>Crossroads</span></div></div>
                             </div>
                         </article>
+                    </div>
+                </div>
+
+
+                <!-- CALLOUTS SUMMIT -->
+                <div class="rule-section callout-section">
+                    <h2>Callouts — Summit</h2>
+                    <p class="section-subtitle" style="text-align:left;margin-bottom:0.75rem">Nombres de zona para comunicación en partida</p>
+                    <div class="callout-wrap">
+                        <svg class="callout-svg" viewBox="0 0 1000 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Callouts Summit">
+                            <defs>
+                                <radialGradient id="bgGlow" cx="50%" cy="50%" r="70%">
+                                    <stop offset="0%" stop-color="#3a0008"/>
+                                    <stop offset="100%" stop-color="#0a0a0c"/>
+                                </radialGradient>
+                                <filter id="soft"><feDropShadow dx="0" dy="1" stdDeviation="1.2" flood-color="#000" flood-opacity="0.6"/></filter>
+                            </defs>
+                            <!-- background -->
+                            <rect width="1000" height="520" fill="url(#bgGlow)"/>
+                            <!-- title -->
+                            <text x="28" y="48" fill="#f2f2f2" font-family="Orbitron, Rajdhani, sans-serif" font-size="36" font-weight="900" letter-spacing="4">SUMMIT</text>
+                            <text x="970" y="36" text-anchor="end" fill="#c8c8c8" font-family="Rajdhani, sans-serif" font-size="13">CALL OF DUTY MOBILE</text>
+
+                            <!-- MAP SHAPE (approximate footprint) -->
+                            <g opacity="0.95">
+                                <!-- main body -->
+                                <path d="M140,200
+                                    L160,150 L220,130 L280,120 L340,115 L400,110 L480,105 L560,100 L620,110 L700,130 L760,160 L820,180 L880,200 L900,250 L880,300 L860,340 L820,370 L760,400 L700,420 L620,440 L540,450 L460,445 L380,430 L300,410 L240,380 L190,340 L160,290 L140,240 Z"
+                                    fill="#1a1f28" stroke="#2c3544" stroke-width="2"/>
+                                <!-- tank circle left -->
+                                <circle cx="155" cy="175" r="42" fill="#222833" stroke="#3a4558" stroke-width="2"/>
+                                <!-- oficina block -->
+                                <rect x="155" y="250" width="55" height="70" rx="4" fill="#252b36" stroke="#3a4558"/>
+                                <!-- verde -->
+                                <rect x="250" y="145" width="70" height="55" rx="4" fill="#252b36" stroke="#3a4558"/>
+                                <!-- zig zag / azul building -->
+                                <rect x="255" y="250" width="80" height="70" rx="4" fill="#252b36" stroke="#3a4558"/>
+                                <!-- central dark / computadora -->
+                                <rect x="420" y="200" width="140" height="120" rx="6" fill="#2a303c" stroke="#4a5568" stroke-width="2"/>
+                                <!-- top central -->
+                                <rect x="430" y="145" width="120" height="40" rx="4" fill="#252b36" stroke="#3a4558"/>
+                                <!-- amarillo -->
+                                <rect x="620" y="140" width="70" height="55" rx="4" fill="#252b36" stroke="#3a4558"/>
+                                <!-- contenedor / 4 area -->
+                                <rect x="640" y="300" width="70" height="55" rx="4" fill="#252b36" stroke="#3a4558"/>
+                                <!-- rojo -->
+                                <rect x="740" y="250" width="50" height="70" rx="4" fill="#252b36" stroke="#3a4558"/>
+                                <!-- bridge top -->
+                                <rect x="520" y="95" width="90" height="28" rx="3" fill="#2a3340" stroke="#4a5568"/>
+                            </g>
+
+                            <!-- LABELS -->
+                            <g fill="#e8e8e8" font-family="Rajdhani, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="0.5" filter="url(#soft)">
+                                <text x="155" y="180" text-anchor="middle">TANQUE</text>
+                                <text x="182" y="290" text-anchor="middle">OFICINA</text>
+                                <text x="285" y="175" text-anchor="middle">VERDE</text>
+                                <text x="295" y="245" text-anchor="middle">ZIG ZAG</text>
+                                <text x="295" y="290" text-anchor="middle">AZUL</text>
+                                <text x="225" y="320" text-anchor="middle" font-size="11">GRÚA</text>
+                                <text x="230" y="400" text-anchor="middle" font-size="12">NIEVE</text>
+                                <text x="200" y="430" text-anchor="middle" font-size="11">TELEFÉRICO</text>
+                                <text x="320" y="430" text-anchor="middle" font-size="12">TORRE</text>
+                                <text x="360" y="280" text-anchor="middle" font-size="11">CONECTOR</text>
+                                <text x="355" y="200" text-anchor="middle" font-size="11">ESCALERAS</text>
+                                <text x="490" y="170" text-anchor="middle">TOP</text>
+                                <text x="490" y="230" text-anchor="middle" font-size="12">OSCURO</text>
+                                <text x="490" y="255" text-anchor="middle">COMPUTADORA</text>
+                                <text x="490" y="310" text-anchor="middle" font-size="12">MESA</text>
+                                <text x="555" y="270" text-anchor="middle" font-size="11">REJAS</text>
+                                <text x="555" y="330" text-anchor="middle" font-size="11">ESCALERAS</text>
+                                <text x="560" y="360" text-anchor="middle" font-size="11">TOP</text>
+                                <text x="565" y="115" text-anchor="middle" font-size="12">LATERAL</text>
+                                <text x="620" y="115" text-anchor="middle" font-size="12">PUENTE</text>
+                                <text x="655" y="170" text-anchor="middle">AMARILLO</text>
+                                <text x="620" y="270" text-anchor="middle" font-size="11">MONTA</text>
+                                <text x="620" y="284" text-anchor="middle" font-size="11">CARGAS</text>
+                                <text x="675" y="290" text-anchor="middle" font-size="11">CONTENEDOR</text>
+                                <text x="720" y="220" text-anchor="middle" font-size="12">BARRILES</text>
+                                <text x="765" y="290" text-anchor="middle">ROJO</text>
+                                <text x="820" y="340" text-anchor="middle" font-size="12">SECRET</text>
+                                <text x="600" y="430" text-anchor="middle" font-size="12">NIEVE</text>
+                            </g>
+
+                            <!-- HARDPOINT MARKERS 1-4 -->
+                            <g font-family="Rajdhani, Arial, sans-serif" font-size="14" font-weight="900">
+                                <!-- 1 computadora -->
+                                <circle cx="490" cy="275" r="16" fill="#e10600"/>
+                                <text x="490" y="280" text-anchor="middle" fill="#fff">1</text>
+                                <!-- 2 puente -->
+                                <circle cx="580" cy="100" r="16" fill="#e10600"/>
+                                <text x="580" y="105" text-anchor="middle" fill="#fff">2</text>
+                                <!-- 3 azul -->
+                                <circle cx="295" cy="275" r="16" fill="#e10600"/>
+                                <text x="295" y="280" text-anchor="middle" fill="#fff">3</text>
+                                <!-- 4 contenedor -->
+                                <circle cx="680" cy="330" r="16" fill="#e10600"/>
+                                <text x="680" y="335" text-anchor="middle" fill="#fff">4</text>
+                            </g>
+                        </svg>
+                        <div class="callout-legend">
+                            <span><i class="callout-dot">1</i> Computadora (centro)</span>
+                            <span><i class="callout-dot">2</i> Puente / Lateral</span>
+                            <span><i class="callout-dot">3</i> Azul</span>
+                            <span><i class="callout-dot">4</i> Contenedor</span>
+                        </div>
                     </div>
                 </div>
 
@@ -489,25 +630,25 @@
                     <div class="rule-box ok-box" style="margin-bottom:1.25rem">
                         <h3 style="color:#e74c3c">🔴 Ventajas rojas</h3>
                         <div class="rule-grid">
-<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/flak.jpg" alt="Traje antibombas" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Valiente</div></div>
-<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/lightweight.jpg" alt="Ágil" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Acechador</div></div>
-<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/restock.jpg" alt="Recuperación rápida" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Recuperación rápida</div></div>
-<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/toughness.jpg" alt="Dureza" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Traje Antibombas</div></div>
-<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/scavenger.jpg" alt="Carroñero" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Peso ligero</div></div>
+<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/flak.jpg" alt="Traje antibombas" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Traje antibombas</div></div>
+<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/lightweight.jpg" alt="Ágil" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Ágil</div></div>
+<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/restock.jpg" alt="Despiadado" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Despiadado</div></div>
+<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/toughness.jpg" alt="Dureza" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Dureza</div></div>
+<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/scavenger.jpg" alt="Carroñero" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Carroñero</div></div>
 <div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/ironlungs.jpg" alt="Pulmones de acero" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Pulmones de acero</div></div>
-<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/demo.jpg" alt="Experto en demoliciones" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Ágil</div></div>
+<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/demo.jpg" alt="Experto en demoliciones" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Experto en demoliciones</div></div>
                         </div>
                     </div>
 
                     <div class="rule-box ok-box" style="margin-bottom:1.25rem">
                         <h3 style="color:#2ecc71">🟢 Ventajas verdes</h3>
                         <div class="rule-grid">
-<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/engineer.jpg" alt="Ingeniero" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Espionaje</div></div>
-<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/ghost.jpg" alt="Ghost" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Despiadado</div></div>
-<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/quickfix.jpg" alt="Recuperación rápida" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Dureza</div></div>
-<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/tracker.jpg" alt="Acechador" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Ghost</div></div>
+<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/engineer.jpg" alt="Ingeniero" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Ingeniero</div></div>
+<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/ghost.jpg" alt="Ghost" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Ghost</div></div>
+<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/quickfix.jpg" alt="Recuperación rápida" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Recuperación rápida</div></div>
+<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/tracker.jpg" alt="Acechador" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Acechador</div></div>
 <div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/highalert.jpg" alt="Habilidad innata" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Habilidad innata</div></div>
-<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/agile.jpg" alt="Peso ligero" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Arrollador</div></div>
+<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/agile.jpg" alt="Peso ligero" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Peso ligero</div></div>
 <div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/amped.jpg" alt="Amplificado" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Amplificado</div></div>
                         </div>
                     </div>
@@ -515,10 +656,10 @@
                     <div class="rule-box ok-box" style="margin-bottom:1.25rem">
                         <h3 style="color:#3498db">🔵 Ventajas azules</h3>
                         <div class="rule-grid">
-<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/tacticalmask.jpg" alt="Máscara táctica" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Practica de Supervivencia</div></div>
-<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/coldblooded.jpg" alt="Sangre fría" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Máscara táctica</div></div>
-<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/skilled.jpg" alt="Hábil" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Silencio Mortal</div></div>
-<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/hardline.jpg" alt="Valiente" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Metralla</div></div>
+<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/tacticalmask.jpg" alt="Máscara táctica" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Máscara táctica</div></div>
+<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/coldblooded.jpg" alt="Sangre fría" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Sangre fría</div></div>
+<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/skilled.jpg" alt="Hábil" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Hábil</div></div>
+<div class="rule-tile ok"><div class="rule-tile-icon"><img src="rules/perks/hardline.jpg" alt="Valiente" loading="lazy" style="width:200px;height:110px;object-fit:contain;border-radius:10px;background:#0e0e10;display:block;margin:0 auto"></div><div class="rule-tile-name">Valiente</div></div>
                         </div>
                     </div>
 

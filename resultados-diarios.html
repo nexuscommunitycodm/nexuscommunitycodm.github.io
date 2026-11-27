@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resultados diarios — Nexus Community</title>
+    <meta property="og:title" content="Resultados diarios — Nexus Community" />
+    <meta property="og:image" content="https://nexuscodm.com/logo/logo.png" />
+    <link rel="icon" type="image/png" href="logo/logo.png">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;900&family=Rajdhani:wght@500;600;700&display=swap">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        body { background: #050208; }
+        .rd-page { padding: 1.25rem 0.75rem 3rem; }
+        .rd-controls {
+            display: flex; flex-wrap: wrap; gap: 0.75rem;
+            justify-content: center; align-items: end; margin-bottom: 1rem;
+        }
+        .rd-controls label {
+            display: flex; flex-direction: column; gap: 0.25rem;
+            font-size: 0.8rem; color: #b9a0d4;
+        }
+        .rd-controls select, .rd-controls input {
+            background: #1a0f28; border: 1px solid rgba(155,77,255,.45);
+            color: #fff; padding: 0.5rem 0.75rem; border-radius: 10px;
+            font-family: inherit; font-size: 0.95rem;
+        }
+        .rd-actions {
+            display: flex; flex-wrap: wrap; gap: 0.6rem;
+            justify-content: center; margin-bottom: 1.25rem;
+        }
+        .rd-btn {
+            background: linear-gradient(90deg,#6A20A6,#9b4dff);
+            color: #fff; border: 0; border-radius: 999px;
+            padding: 0.65rem 1.4rem; font-weight: 700;
+            font-family: inherit; cursor: pointer; font-size: 0.95rem;
+        }
+        .rd-btn:disabled { opacity: .5; cursor: wait; }
+        .rd-hint {
+            text-align: center; color: #8a70a8; font-size: 0.8rem;
+            margin-bottom: 1rem;
+        }
+
+        /* Viewport scale wrapper so 1080 card fits on phone */
+        .rd-stage {
+            width: min(1080px, 100%);
+            margin: 0 auto;
+            overflow: hidden;
+        }
+        .rd-stage-inner {
+            width: 1080px;
+            transform-origin: top left;
+        }
+
+        /* === FIXED CANVA SIZE 1080 × 1350 === */
+        .rd-card {
+            width: 1080px;
+            height: 1350px;
+            position: relative;
+            overflow: hidden;
+            background: #0a0214 url('rules/resultados/fondo.png') center center / cover no-repeat;
+            box-sizing: border-box;
+        }
+        .rd-card * { box-sizing: border-box; }
+
+        .rd-top-logos {
+            position: absolute;
+            top: 28px; left: 40px; right: 40px;
+            display: flex; justify-content: space-between; align-items: center;
+            z-index: 5;
+        }
+        .rd-top-logos img { height: 28px; width: auto; }
+
+        .rd-room-title {
+            position: absolute;
+            top: 70px; left: 0; right: 0;
+            text-align: center;
+            font-family: Orbitron, sans-serif;
+            font-weight: 900;
+            font-size: 72px;
+            letter-spacing: 0.06em;
+            color: #fff;
+            line-height: 0.95;
+            text-shadow: 0 0 30px rgba(155,77,255,.75), 0 4px 0 rgba(0,0,0,.35);
+            z-index: 5;
+        }
+        .rd-room-title .sub {
+            display: block;
+            font-size: 28px;
+            letter-spacing: 0.45em;
+            color: #f0c040;
+            margin-top: 6px;
+            text-shadow: 0 0 12px rgba(240,192,64,.4);
+        }
+        .rd-room-title .line {
+            display: block;
+            width: 280px;
+            height: 3px;
+            margin: 10px auto 0;
+            background: linear-gradient(90deg, transparent, #f0c040, transparent);
+        }
+
+        .rd-winners {
+            position: absolute;
+            top: 200px; left: 48px; right: 48px;
+            height: 460px;
+            border: 3px solid rgba(180,120,255,.65);
+            border-radius: 18px;
+            background: rgba(15,5,30,.55);
+            overflow: hidden;
+            z-index: 4;
+        }
+        .rd-winners .wb-title {
+            position: absolute;
+            top: 10px; left: 0; right: 0;
+            text-align: center;
+            font-family: Orbitron, sans-serif;
+            font-size: 18px;
+            letter-spacing: 0.28em;
+            color: #f2e8ff;
+            z-index: 2;
+            text-shadow: 0 2px 8px #000;
+        }
+        .rd-winners .wb-photo {
+            width: 100%; height: 100%;
+            object-fit: cover; display: block;
+        }
+        .rd-winners .wb-ph {
+            width: 100%; height: 100%;
+            display: flex; align-items: center; justify-content: center;
+            color: #8a70b0; font-size: 22px;
+            background: linear-gradient(145deg,#1a0f2e,#0d0618);
+        }
+        .rd-players {
+            position: absolute;
+            left: 20px; right: 20px; bottom: 14px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            z-index: 3;
+        }
+        .rd-player {
+            background: rgba(12,4,24,.88);
+            border: 1px solid rgba(240,192,64,.55);
+            border-radius: 8px;
+            padding: 8px 4px;
+            text-align: center;
+        }
+        .rd-player .nm {
+            font-family: Rajdhani, sans-serif;
+            font-weight: 700;
+            font-size: 15px;
+            color: #fff;
+            line-height: 1.15;
+            word-break: break-word;
+        }
+
+        .rd-clan-row {
+            position: absolute;
+            top: 690px; left: 48px; right: 48px;
+            display: flex; gap: 12px; align-items: stretch;
+            height: 64px;
+            z-index: 5;
+        }
+        .rd-clan-bar {
+            flex: 1;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #3a0a70 0%, #8b3dff 45%, #5a1a9e 100%);
+            display: flex; align-items: center; justify-content: center;
+            font-family: Orbitron, sans-serif;
+            font-weight: 700;
+            font-size: 26px;
+            letter-spacing: 0.06em;
+            color: #fff;
+            text-align: center;
+            padding: 0 20px;
+            box-shadow: 0 4px 20px rgba(106,32,166,.45);
+        }
+        .rd-kills-box {
+            width: 110px;
+            border-radius: 16px;
+            background: linear-gradient(180deg, #8b3dff, #4a0e8a);
+            border: 2px solid rgba(200,160,255,.45);
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+        }
+        .rd-kills-box .lab {
+            font-family: Orbitron, sans-serif;
+            font-size: 11px;
+            letter-spacing: 0.15em;
+            color: #e0c8ff;
+        }
+        .rd-kills-box .num {
+            font-family: Orbitron, sans-serif;
+            font-weight: 900;
+            font-size: 34px;
+            color: #fff;
+            line-height: 1;
+        }
+
+        .rd-labels {
+            position: absolute;
+            top: 780px; left: 48px; right: 48px;
+            height: 40px;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0 40px;
+            z-index: 5;
+        }
+        .rd-labels span {
+            font-family: Orbitron, sans-serif;
+            font-weight: 700;
+            font-size: 22px;
+            letter-spacing: 0.12em;
+            color: #f0c040;
+            text-shadow: 0 0 10px rgba(240,192,64,.35);
+        }
+
+        .rd-split {
+            position: absolute;
+            top: 830px; left: 80px; right: 80px;
+            height: 320px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 48px;
+            z-index: 5;
+        }
+        .rd-frame {
+            position: relative;
+            height: 100%;
+            border: 3px solid #9b4dff;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #12081f;
+            box-shadow: 0 0 24px rgba(155,77,255,.35);
+        }
+        .rd-frame img {
+            width: 100%; height: 100%;
+            object-fit: cover; display: block;
+        }
+        .rd-frame .ph {
+            width: 100%; height: 100%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 48px; color: #6a4a8a;
+            background: linear-gradient(145deg,#1a0f2e,#0d0618);
+        }
+        .rd-kill-badge {
+            position: absolute; left: 12px; bottom: 12px;
+            background: #5a1a9e; color: #fff;
+            font-family: Orbitron, sans-serif;
+            font-weight: 900; font-size: 36px;
+            padding: 4px 14px;
+            border-radius: 10px;
+            border: 2px solid #c9a0ff;
+            line-height: 1.1;
+        }
+
+        .rd-names {
+            position: absolute;
+            top: 1175px; left: 48px; right: 48px;
+            height: 56px;
+            display: grid;
+            grid-template-columns: 1fr 70px 1fr;
+            gap: 16px;
+            align-items: center;
+            z-index: 5;
+        }
+        .rd-name-pill {
+            background: linear-gradient(90deg, #5a1a9e, #3a0d6a);
+            border: 2px solid rgba(201,160,255,.4);
+            border-radius: 999px;
+            height: 52px;
+            display: flex; align-items: center; justify-content: center;
+            font-family: Orbitron, sans-serif;
+            font-weight: 700;
+            font-size: 18px;
+            color: #fff;
+            letter-spacing: 0.04em;
+            text-align: center;
+            padding: 0 12px;
+            overflow: hidden;
+        }
+        .rd-nexus-mid {
+            width: 64px; height: 64px;
+            object-fit: contain;
+            filter: drop-shadow(0 0 12px rgba(155,77,255,.7));
+            justify-self: center;
+        }
+        .rd-date {
+            position: absolute;
+            bottom: 28px; left: 0; right: 0;
+            text-align: center;
+            font-size: 16px;
+            color: #a890c8;
+            z-index: 5;
+        }
+        .rd-empty { text-align: center; color: #9a80b8; padding: 2.5rem 1rem; }
+        .rd-list { display: flex; flex-direction: column; gap: 2rem; align-items: center; }
+    </style>
+</head>
+<body>
+    <div id="navbar"></div>
+    <main class="rd-page">
+        <div class="container" style="max-width:1100px">
+            <div class="rd-controls">
+                <label>Sala
+                    <select id="rdSala">
+                        <option value="Empire">Empire</option>
+                        <option value="Dynasty">Dynasty</option>
+                        <option value="Limited">Limited</option>
+                        <option value="Vixen">Vixen</option>
+                    </select>
+                </label>
+                <label>Día
+                    <input type="date" id="rdFecha">
+                </label>
+            </div>
+            <div class="rd-actions">
+                <button type="button" class="rd-btn" id="rdDownload" disabled>Descargar PNG (1080×1350)</button>
+            </div>
+            <p class="rd-hint">La tarjeta es 1080×1350 (mismo tamaño que el Canva). En móvil se escala para verse completa.</p>
+            <div id="rdContent" class="rd-empty">Cargando…</div>
+        </div>
+    </main>
+    <footer class="nx-footer">
+        <div class="nx-footer-bottom"><p>© 2026 Nexus Community — Resultados diarios</p></div>
+    </footer>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="js/theme.js"></script>
+    <script src="js/navbar.js"></script>
+    <script>
+    (function () {
+        const CSV_URL = ''; // pegá aquí el CSV publicado de la hoja
+
+        function parseCSV(text) {
+            const lines = text.trim().split(/\r?\n/);
+            if (lines.length < 2) return [];
+            const headers = splitCSVLine(lines[0]).map(h => h.trim().toLowerCase());
+            return lines.slice(1).map(line => {
+                const cols = splitCSVLine(line);
+                const row = {};
+                headers.forEach((h, i) => { row[h] = (cols[i] || '').trim(); });
+                return row;
+            }).filter(r => Object.values(r).some(v => v));
+        }
+        function splitCSVLine(line) {
+            const out = []; let cur = '', inQ = false;
+            for (let i = 0; i < line.length; i++) {
+                const c = line[i];
+                if (c === '"') {
+                    if (inQ && line[i+1] === '"') { cur += '"'; i++; }
+                    else inQ = !inQ;
+                } else if (c === ',' && !inQ) { out.push(cur); cur = ''; }
+                else cur += c;
+            }
+            out.push(cur); return out;
+        }
+        function get(row, ...keys) {
+            for (const k of keys) {
+                const v = row[k.toLowerCase()];
+                if (v) return v;
+            }
+            return '';
+        }
+        function normalizeDate(s) {
+            if (!s) return '';
+            if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+            const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+            if (m) return m[3] + '-' + m[2].padStart(2,'0') + '-' + m[1].padStart(2,'0');
+            return s;
+        }
+
+        const SAMPLE = [{
+            fecha: new Date().toISOString().slice(0,10),
+            sala: 'Empire',
+            winners_team: 'UNIFY E-SPORTS',
+            total_kills: '13',
+            clan_top: 'FUTURE KILLER',
+            clan_kills: '29',
+            fragger: 'FK IBORIS',
+            fragger_kills: '13',
+            p1: 'BAJIS 2', p2: 'BAJIS 3', p3: 'BAJIS 1', p4: 'BAJIS 5',
+            winners_img: '', clan_img: '', fragger_img: ''
+        }];
+
+        let allRows = [];
+
+        function cardHTML(r, sala) {
+            const fechaR = normalizeDate(get(r,'fecha','dia','date')) || '—';
+            const clan = get(r,'clan_top','top_killers_clan','clan') || 'CLAN';
+            const clanKills = get(r,'clan_kills','top_killers_kills') || '0';
+            const clanImg = get(r,'clan_img','top_killers_img');
+            const fragger = get(r,'fragger','top_fragger') || '—';
+            const fraggerKills = get(r,'fragger_kills','top_fragger_kills') || '0';
+            const fraggerImg = get(r,'fragger_img','top_fragger_img');
+            const totalKills = get(r,'total_kills','kills_total') || clanKills;
+            const winnersTeam = get(r,'winners_team','equipo_ganador','team') || clan;
+            const winnersImg = get(r,'winners_img','foto_round','round_img');
+            const players = [
+                get(r,'p1','jugador1'), get(r,'p2','jugador2'),
+                get(r,'p3','jugador3'), get(r,'p4','jugador4')
+            ];
+            while (players.length < 4) players.push('—');
+
+            const winnersPhoto = winnersImg
+                ? `<img class="wb-photo" src="${winnersImg}" alt="" crossorigin="anonymous" onerror="this.outerHTML='<div class=wb-ph>WINNERS ROUND</div>'">`
+                : `<div class="wb-ph">WINNERS ROUND</div>`;
+            const clanFrame = clanImg
+                ? `<img src="${clanImg}" alt="" crossorigin="anonymous" onerror="this.parentNode.innerHTML='<div class=ph>🏆</div><span class=rd-kill-badge>${clanKills}</span>'">`
+                : `<div class="ph">🏆</div>`;
+            const fragFrame = fraggerImg
+                ? `<img src="${fraggerImg}" alt="" crossorigin="anonymous" onerror="this.parentNode.innerHTML='<div class=ph>🎯</div><span class=rd-kill-badge>${fraggerKills}</span>'">`
+                : `<div class="ph">🎯</div>`;
+
+            const chips = players.map(p =>
+                `<div class="rd-player"><div class="nm">${p || '—'}</div></div>`
+            ).join('');
+
+            return `
+            <div class="rd-stage">
+              <div class="rd-stage-inner">
+                <article class="rd-card" data-export="1">
+                  <div class="rd-top-logos">
+                    <img src="rules/resultados/activision.png" alt="Activision">
+                    <img src="rules/resultados/codm.png" alt="CODM">
+                  </div>
+                  <h2 class="rd-room-title">${(sala || 'EMPIRE').toUpperCase()}<span class="sub">ROOM</span><span class="line"></span></h2>
+
+                  <div class="rd-winners">
+                    <div class="wb-title">WINNERS ROUND</div>
+                    ${winnersPhoto}
+                    <div class="rd-players">${chips}</div>
+                  </div>
+
+                  <div class="rd-clan-row">
+                    <div class="rd-clan-bar">${winnersTeam}</div>
+                    <div class="rd-kills-box">
+                      <span class="lab">KILLS</span>
+                      <span class="num">${totalKills}</span>
+                    </div>
+                  </div>
+
+                  <div class="rd-labels">
+                    <span>TOP KILLERS</span>
+                    <span>TOP FRAGGER</span>
+                  </div>
+
+                  <div class="rd-split">
+                    <div class="rd-frame">${clanFrame}<span class="rd-kill-badge">${clanKills}</span></div>
+                    <div class="rd-frame">${fragFrame}<span class="rd-kill-badge">${fraggerKills}</span></div>
+                  </div>
+
+                  <div class="rd-names">
+                    <div class="rd-name-pill">${clan}</div>
+                    <img class="rd-nexus-mid" src="rules/resultados/nexus-logo.png" alt="Nexus" onerror="this.src='logo/logo.png'">
+                    <div class="rd-name-pill">${fragger}</div>
+                  </div>
+                  <p class="rd-date">${fechaR}</p>
+                </article>
+              </div>
+            </div>`;
+        }
+
+        function scaleStages() {
+            document.querySelectorAll('.rd-stage').forEach(stage => {
+                const inner = stage.querySelector('.rd-stage-inner');
+                if (!inner) return;
+                const scale = stage.clientWidth / 1080;
+                inner.style.transform = 'scale(' + scale + ')';
+                stage.style.height = (1350 * scale) + 'px';
+            });
+        }
+
+        function render() {
+            const sala = document.getElementById('rdSala').value;
+            const fecha = document.getElementById('rdFecha').value;
+            let rows = allRows.filter(r => {
+                const s = get(r,'sala','room').toLowerCase();
+                return !s || s === sala.toLowerCase();
+            });
+            if (fecha) rows = rows.filter(r => normalizeDate(get(r,'fecha','dia','date')) === fecha);
+            rows.sort((a,b) => normalizeDate(get(b,'fecha','dia')).localeCompare(normalizeDate(get(a,'fecha','dia'))));
+
+            const box = document.getElementById('rdContent');
+            const btn = document.getElementById('rdDownload');
+            if (!rows.length) {
+                box.className = 'rd-empty';
+                box.innerHTML = 'No hay resultados para este filtro.';
+                btn.disabled = true;
+                return;
+            }
+            box.className = 'rd-list';
+            box.innerHTML = rows.map(r => cardHTML(r, sala)).join('');
+            btn.disabled = false;
+            requestAnimationFrame(scaleStages);
+        }
+
+        async function downloadPNG() {
+            const el = document.querySelector('[data-export]');
+            if (!el || !window.html2canvas) return;
+            const btn = document.getElementById('rdDownload');
+            btn.disabled = true;
+            btn.textContent = 'Generando 1080×1350…';
+            try {
+                // Temporarily unscale for crisp export
+                const stage = el.closest('.rd-stage');
+                const inner = stage && stage.querySelector('.rd-stage-inner');
+                const prev = inner ? inner.style.transform : '';
+                const prevH = stage ? stage.style.height : '';
+                if (inner) { inner.style.transform = 'none'; }
+                if (stage) { stage.style.height = '1350px'; stage.style.width = '1080px'; }
+
+                const canvas = await html2canvas(el, {
+                    width: 1080,
+                    height: 1350,
+                    scale: 1,
+                    useCORS: true,
+                    allowTaint: true,
+                    backgroundColor: '#0a0214',
+                    logging: false
+                });
+
+                if (inner) inner.style.transform = prev;
+                if (stage) {
+                    stage.style.width = '';
+                    scaleStages();
+                }
+
+                const a = document.createElement('a');
+                const sala = document.getElementById('rdSala').value;
+                const fecha = document.getElementById('rdFecha').value || 'hoy';
+                a.download = 'resultado-' + sala + '-' + fecha + '.png';
+                a.href = canvas.toDataURL('image/png');
+                a.click();
+            } catch (e) {
+                console.error(e);
+                alert('No se pudo generar el PNG.');
+            }
+            btn.disabled = false;
+            btn.textContent = 'Descargar PNG (1080×1350)';
+        }
+
+        document.getElementById('rdSala').addEventListener('change', render);
+        document.getElementById('rdFecha').addEventListener('change', render);
+        document.getElementById('rdDownload').addEventListener('click', downloadPNG);
+        window.addEventListener('resize', scaleStages);
+
+        if (CSV_URL) {
+            fetch(CSV_URL).then(r => r.text()).then(t => {
+                allRows = parseCSV(t);
+                if (!allRows.length) allRows = SAMPLE;
+                render();
+            }).catch(() => { allRows = SAMPLE; render(); });
+        } else {
+            allRows = SAMPLE;
+            render();
+        }
+    })();
+    </script>
+</body>
+</html>

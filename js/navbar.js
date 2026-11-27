@@ -24,7 +24,7 @@
         { href: 'settings.html', label: 'Config' },
     ];
 
-    const REGISTER_URL = 'https://forms.gle/C3TZ8CuTpfPhzsez6';
+    const REGISTER_URL = 'registro-clan.html';
 
     const WORDMARKS = {
         mono:  'logo/wordmark-mono.jpg',
@@ -66,7 +66,7 @@
                 </a>
                 <ul class="nx-nav-links" id="nxNavLinks">
                     ${linksHtml}
-                    <li><a href="${REGISTER_URL}" target="_blank" rel="noopener" class="nx-cta">+ Registrar Clan</a></li>
+                    <li><a href="${REGISTER_URL}" class="nx-cta">+ Registrar Clan</a></li>
                 </ul>
                 <button class="nx-hamburger" id="nxHamburger" aria-label="Menú">
                     <span></span><span></span><span></span>

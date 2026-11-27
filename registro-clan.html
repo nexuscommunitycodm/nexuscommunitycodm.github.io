@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registrar clan — Nexus Community</title>
+    <link rel="icon" type="image/png" href="logo/logo.png">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;900&family=Rajdhani:wght@400;600;700&display=swap">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .clan-application-form { display: grid; gap: 1rem; max-width: 720px; margin: 0 auto; }
+        .clan-application-form label { display: grid; gap: 0.4rem; }
+        .clan-application-form input {
+            width: 100%;
+            padding: 0.8rem;
+            border: 1px solid var(--border-color, #444);
+            border-radius: 8px;
+            background: var(--surface-color, #111);
+            color: inherit;
+        }
+        .clan-application-form .form-section-title { margin: 0.5rem 0 0; }
+        .clan-application-form .honeypot {
+            position: absolute;
+            left: -10000px;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+    <div id="navbar"></div>
+    <main>
+        <section class="page-hero">
+            <div class="container">
+                <h1 class="section-title">Registrar clan</h1>
+                <p class="section-subtitle">Envía tu solicitud; el equipo la revisará antes de publicarla.</p>
+            </div>
+        </section>
+        <section class="section" style="padding-top:0">
+            <div class="container">
+                <form id="clanApplicationForm" class="search-panel clan-application-form">
+                    <label>
+                        Nombre del clan *
+                        <input name="clan_name" required minlength="2" maxlength="80" autocomplete="organization">
+                    </label>
+                    <label>
+                        Tag del clan
+                        <input name="clan_tag" maxlength="20">
+                    </label>
+                    <label>
+                        URL del logo
+                        <input name="logo_url" type="url" maxlength="2048" placeholder="https://...">
+                    </label>
+
+                    <h2 class="form-section-title">Líder</h2>
+                    <label>
+                        Nombre del líder *
+                        <input name="leader_name" required minlength="2" maxlength="80" autocomplete="name">
+                    </label>
+                    <label>
+                        Teléfono de contacto *
+                        <input name="leader_phone" required minlength="5" maxlength="40" type="tel" autocomplete="tel">
+                    </label>
+
+                    <h2 class="form-section-title">Colíderes (opcional)</h2>
+                    <label>
+                        Nombre del colíder 1
+                        <input name="co_leader_1_name" maxlength="80">
+                    </label>
+                    <label>
+                        Teléfono del colíder 1
+                        <input name="co_leader_1_phone" maxlength="40" type="tel">
+                    </label>
+                    <label>
+                        Nombre del colíder 2
+                        <input name="co_leader_2_name" maxlength="80">
+                    </label>
+                    <label>
+                        Teléfono del colíder 2
+                        <input name="co_leader_2_phone" maxlength="40" type="tel">
+                    </label>
+
+                    <label class="honeypot" aria-hidden="true">
+                        Sitio web
+                        <input name="website" tabindex="-1" autocomplete="off">
+                    </label>
+
+                    <p class="text-muted">Los datos de contacto solo los verán administradores.</p>
+                    <button class="btn btn-primary" type="submit">Enviar solicitud</button>
+                    <p id="clanApplicationStatus" role="status" aria-live="polite"></p>
+                </form>
+            </div>
+        </section>
+    </main>
+    <footer class="nx-footer">
+        <div class="nx-footer-bottom"><p>© 2026 Nexus Community — Call of Duty Mobile</p></div>
+    </footer>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/config-global.js"></script>
+    <script src="js/supabase-client.js"></script>
+    <script src="js/theme.js"></script>
+    <script src="js/navbar.js"></script>
+    <script src="js/clan-application.js"></script>
+</body>
+</html>

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Code — Desarrollo web</title>
+    <meta name="description" content="Desarrollamos sitios web modernos, rápidos y seguros. HTML, CSS, JS y base de datos en hoja de cálculo." />
+    <meta property="og:title" content="Nexus Code — Desarrollo web" />
+    <meta property="og:description" content="Sitios web modernos · rápidos · seguros. Desde $50 USD." />
+    <meta property="og:image" content="https://nexuscodm.com/logo/logo.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="robots" content="noindex,nofollow" />
+    <link rel="icon" type="image/png" href="logo/logo.png">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;900&family=Rajdhani:wght@400;600;700&display=swap">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .nc-hero {
+            text-align: center;
+            padding: 2.5rem 1rem 1.5rem;
+            background: radial-gradient(ellipse at top, rgba(0, 140, 255, 0.12), transparent 55%);
+        }
+        .nc-hero img {
+            max-width: min(280px, 70vw);
+            width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto 0.75rem;
+        }
+        .nc-code-word {
+            font-family: var(--font-display, Orbitron, sans-serif);
+            letter-spacing: 0.35em;
+            font-size: 1.15rem;
+            color: #4db8ff;
+            margin: 0 0 0.5rem;
+        }
+        .nc-tagline {
+            font-size: 1.05rem;
+            color: var(--text-muted, #aaa);
+            margin: 0.25rem 0;
+        }
+        .nc-tagline strong {
+            color: #4db8ff;
+            letter-spacing: 0.06em;
+        }
+        .nc-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+        .nc-tech {
+            background: var(--bg-card, #141418);
+            border: 1px solid rgba(0, 140, 255, 0.25);
+            border-radius: 14px;
+            padding: 1.1rem 0.75rem;
+            text-align: center;
+        }
+        .nc-tech .icon {
+            font-size: 2rem;
+            margin-bottom: 0.35rem;
+            line-height: 1;
+        }
+        .nc-tech h3 {
+            margin: 0;
+            font-family: var(--font-display, Orbitron, sans-serif);
+            font-size: 0.95rem;
+            letter-spacing: 0.06em;
+            color: #e8e8e8;
+        }
+        .nc-tech p {
+            margin: 0.25rem 0 0;
+            font-size: 0.8rem;
+            color: var(--text-dim, #888);
+        }
+        .nc-prices {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+        .nc-price {
+            background: linear-gradient(160deg, rgba(0, 100, 200, 0.15), rgba(10, 10, 14, 0.9));
+            border: 1px solid rgba(0, 160, 255, 0.35);
+            border-radius: 16px;
+            padding: 1.35rem 1.1rem;
+            text-align: center;
+        }
+        .nc-price .amount {
+            font-family: var(--font-display, Orbitron, sans-serif);
+            font-size: 2.2rem;
+            font-weight: 900;
+            color: #5cc8ff;
+            line-height: 1.1;
+        }
+        .nc-price .amount small {
+            font-size: 0.85rem;
+            color: #9ad4ff;
+        }
+        .nc-price h3 {
+            margin: 0.5rem 0 0.25rem;
+            font-size: 1rem;
+            letter-spacing: 0.04em;
+            color: #f0f0f0;
+        }
+        .nc-price p {
+            margin: 0;
+            font-size: 0.85rem;
+            color: var(--text-muted, #aaa);
+        }
+        .nc-includes {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 0.85rem;
+            margin: 1.25rem 0;
+        }
+        .nc-inc {
+            background: var(--bg-card, #141418);
+            border: 1px solid var(--border, #2a2a2e);
+            border-radius: 12px;
+            padding: 1rem;
+        }
+        .nc-inc h4 {
+            margin: 0 0 0.35rem;
+            font-size: 0.95rem;
+            color: #5cc8ff;
+        }
+        .nc-inc p {
+            margin: 0;
+            font-size: 0.85rem;
+            color: var(--text-muted, #aaa);
+            line-height: 1.4;
+        }
+        .nc-warn {
+            margin: 1.5rem 0;
+            padding: 1rem 1.15rem;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 180, 0, 0.4);
+            background: rgba(255, 160, 0, 0.08);
+            text-align: center;
+            color: #ffc857;
+            font-weight: 600;
+        }
+        .nc-warn small {
+            display: block;
+            margin-top: 0.25rem;
+            color: var(--text-muted, #aaa);
+            font-weight: 400;
+        }
+        .nc-footer-line {
+            text-align: center;
+            margin: 2rem 0 0.5rem;
+            font-family: var(--font-display, Orbitron, sans-serif);
+            letter-spacing: 0.2em;
+            color: #4db8ff;
+            font-size: 0.85rem;
+        }
+        .nc-points {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1rem 1.5rem;
+            font-size: 0.85rem;
+            color: var(--text-muted, #aaa);
+            margin-bottom: 1.5rem;
+        }
+        .nc-domain {
+            text-align: center;
+            font-size: 0.9rem;
+            color: #5cc8ff;
+            letter-spacing: 0.12em;
+            margin-bottom: 2rem;
+        }
+    </style>
+</head>
+<body>
+    <div id="navbar"></div>
+    <main>
+        <section class="nc-hero">
+            <div class="container">
+                <img src="logo/logo.png" alt="Nexus">
+                <p class="nc-code-word">CODE</p>
+                <p class="nc-tagline">DESARROLLAMOS SITIOS WEB</p>
+                <p class="nc-tagline"><strong>MODERNOS · RÁPIDOS · SEGUROS</strong></p>
+            </div>
+        </section>
+
+        <section class="section" style="padding-top:0">
+            <div class="container">
+                <h2 class="section-title" style="font-size:1.15rem;letter-spacing:0.1em">Tecnologías que usamos</h2>
+                <div class="nc-grid">
+                    <div class="nc-tech">
+                        <div class="icon">🟧</div>
+                        <h3>HTML</h3>
+                        <p>Estructura</p>
+                    </div>
+                    <div class="nc-tech">
+                        <div class="icon">🟨</div>
+                        <h3>JAVASCRIPT</h3>
+                        <p>Funcionalidad</p>
+                    </div>
+                    <div class="nc-tech">
+                        <div class="icon">🟦</div>
+                        <h3>CSS</h3>
+                        <p>Estilo</p>
+                    </div>
+                    <div class="nc-tech">
+                        <div class="icon">🟩</div>
+                        <h3>HOJA DE CÁLCULO</h3>
+                        <p>Base de datos</p>
+                    </div>
+                </div>
+
+                <h2 class="section-title" style="font-size:1.15rem;letter-spacing:0.1em;margin-top:1.5rem">Precios</h2>
+                <div class="nc-prices">
+                    <div class="nc-price">
+                        <div class="amount">$50 <small>USD</small></div>
+                        <h3>Sitio web completo</h3>
+                        <p>Por sitio</p>
+                    </div>
+                    <div class="nc-price">
+                        <div class="amount">$100 <small>USD</small></div>
+                        <h3>Sección adicional</h3>
+                        <p>Por sección (mantenimiento)</p>
+                    </div>
+                    <div class="nc-price">
+                        <div class="amount">$30 <small>USD</small></div>
+                        <h3>Mantenimiento mensual</h3>
+                        <p>Mensual</p>
+                    </div>
+                </div>
+
+                <h2 class="section-title" style="font-size:1.15rem;letter-spacing:0.1em;margin-top:1.25rem">El mantenimiento incluye</h2>
+                <div class="nc-includes">
+                    <div class="nc-inc">
+                        <h4>📈 Mejoras continuas</h4>
+                        <p>Mejoramos y optimizamos tu sitio web.</p>
+                    </div>
+                    <div class="nc-inc">
+                        <h4>🛠️ Correcciones garantizadas</h4>
+                        <p>Solucionamos errores para que todo funcione correctamente.</p>
+                    </div>
+                    <div class="nc-inc">
+                        <h4>🚀 Nuevas funcionalidades</h4>
+                        <p>Implementamos mejoras que impulsan el rendimiento de tu sitio.</p>
+                    </div>
+                    <div class="nc-inc">
+                        <h4>🛡️ Soporte profesional</h4>
+                        <p>Asistencia técnica rápida y confiable.</p>
+                    </div>
+                </div>
+
+                <div class="nc-warn">
+                    ⚠️ El dominio NO está incluido en el precio
+                    <small>Se cotiza por separado.</small>
+                </div>
+
+                <p class="nc-footer-line">NEXUS CODE</p>
+                <p style="text-align:center;color:var(--text-muted);font-size:0.9rem;margin:0.25rem 0 1rem">Soluciones web que conectan tu visión con el mundo</p>
+                <div class="nc-points">
+                    <span>🔒 Seguridad</span>
+                    <span>📱 Diseño responsive</span>
+                    <span>⚡ Rendimiento</span>
+                </div>
+                <p class="nc-domain">NEXUSCODM.COM</p>
+            </div>
+        </section>
+    </main>
+    
+    <footer class="nx-footer">
+        <div class="nx-footer-inner">
+            <div class="nx-footer-brand">
+                <img src="logo/wordmark-mono.jpg" alt="Nexus Community" class="nx-wordmark" data-nexus-logo="wordmark">
+                <p>Nexus Code — Desarrollo web</p>
+            </div>
+            <div>
+                <h3>Redes</h3>
+                <ul>
+                    <li><a href="https://www.tiktok.com/@nexus_community_codm" target="_blank" rel="noopener">TikTok</a></li>
+                    <li><a href="https://www.instagram.com/nexuscommunitycodm" target="_blank" rel="noopener">Instagram</a></li>
+                    <li><a href="https://discord.gg/jKJKMApFX" target="_blank" rel="noopener">Discord</a></li>
+                    <li><a href="https://chat.whatsapp.com/KMFxB5W4Bw17WbG1IzZFYd" target="_blank" rel="noopener">WhatsApp</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="nx-footer-bottom">
+            <p>© 2026 Nexus Code — nexuscodm.com</p>
+        </div>
+    </footer>
+
+    <script src="js/theme.js"></script>
+    <script src="js/navbar.js"></script>
+</body>
+</html>

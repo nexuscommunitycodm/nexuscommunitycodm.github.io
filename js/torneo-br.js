@@ -1,6 +1,6 @@
 /**
  * TORNEOS BR — Nexus Community
- * Col: 0 timestamp | 1 imagen | 2-6 tags | 7 fecha | 8 hora MX
+ * La información pública se lee de Supabase.
  */
 
 async function initTorneosBR() {
@@ -20,33 +20,25 @@ async function initTorneosBR() {
 }
 
 async function fetchTorneoData() {
-    if (!CONFIG.TORNEO_URL || String(CONFIG.TORNEO_URL).includes('PLACEHOLDER')) return [];
-    const response = await fetch(CONFIG.TORNEO_URL);
-    if (!response.ok) throw new Error('HTTP ' + response.status);
-    const csv = await response.text();
-    const lines = csv.trim().split('\n');
-    if (lines.length <= 1) return [];
+    const { data, error } = await window.nexusSupabase
+        .from('tournaments')
+        .select('image_url,tags,event_date,event_time')
+        .order('event_date', { ascending: false });
+    if (error) throw error;
 
-    const data = [];
-    for (let i = 1; i < lines.length; i++) {
-        const row = parseCSVLine(lines[i]);
-        if (!row || row.length < 8) continue;
-        if (!row[1] || !row[7]) continue;
-
-        data.push({
-            timestamp: row[0] || '',
-            imagen: limpiarYConvertirURL(String(row[1]).trim()),
-            tag1: (row[2] || '').trim(),
-            tag2: (row[3] || '').trim(),
-            tag3: (row[4] || '').trim(),
-            tag4: (row[5] || '').trim(),
-            tag5: (row[6] || '').trim(),
-            fecha: convertirFecha(String(row[7]).trim()),
-            hora: (row[8] || '').trim(),
-        });
-    }
-    data.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
-    return data;
+    return (data || []).map(row => {
+        const tags = Array.isArray(row.tags) ? row.tags : [];
+        return {
+            imagen: limpiarYConvertirURL(row.image_url),
+            tag1: tags[0] || '',
+            tag2: tags[1] || '',
+            tag3: tags[2] || '',
+            tag4: tags[3] || '',
+            tag5: tags[4] || '',
+            fecha: row.event_date,
+            hora: row.event_time || '',
+        };
+    });
 }
 
 function limpiarYConvertirURL(url) {
@@ -60,36 +52,6 @@ function limpiarYConvertirURL(url) {
         if (match && match[1]) return `https://drive.google.com/thumbnail?id=${match[1]}&sz=w600`;
     }
     return url;
-}
-
-function parseCSVLine(line) {
-    const result = [];
-    let current = '';
-    let insideQuotes = false;
-    for (let i = 0; i < line.length; i++) {
-        const char = line[i];
-        if (char === '"') insideQuotes = !insideQuotes;
-        else if (char === ',' && !insideQuotes) {
-            result.push(current);
-            current = '';
-        } else current += char;
-    }
-    result.push(current);
-    return result;
-}
-
-function convertirFecha(fechaStr) {
-    if (!fechaStr) return '';
-    fechaStr = fechaStr.trim();
-    let partes = fechaStr.split('/');
-    if (partes.length !== 3) partes = fechaStr.split('-');
-    if (partes.length !== 3) return '';
-    // dd/mm/yyyy or already yyyy-mm-dd
-    if (partes[0].length === 4) {
-        return `${partes[0]}-${partes[1].padStart(2, '0')}-${partes[2].padStart(2, '0')}`;
-    }
-    const [dia, mes, anio] = partes;
-    return `${anio}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`;
 }
 
 function renderTorneosFromData(data, grid) {
@@ -141,18 +103,18 @@ function renderTorneosFromData(data, grid) {
 }
 
 function escapeHtml(text) {
-    const d = document.createElement('div');
-    d.textContent = text == null ? '' : String(text);
-    return d.innerHTML;
+    return String(text == null ? '' : text).replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+    })[character]);
 }
 
 async function obtenerTorneosRecientes(cantidad = 4) {
-    try {
-        const data = await fetchTorneoData();
-        return data.slice(0, cantidad);
-    } catch {
-        return [];
-    }
+    const data = await fetchTorneoData();
+    return data.slice(0, cantidad);
 }
 
 document.addEventListener('DOMContentLoaded', () => {

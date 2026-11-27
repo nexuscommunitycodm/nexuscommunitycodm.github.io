@@ -13,22 +13,18 @@ const SALAS = {
     dynasty: {
         label: 'Dynasty Room',
         color: '#E61C8A',
-        urlKey: 'SEMANAL_DYNASTY_URL',
     },
     limited: {
         label: 'Limited Room',
         color: '#183A15',
-        urlKey: 'SEMANAL_LIMITED_URL',
     },
     vixen: {
         label: 'Vixen Room',
         color: '#A60201',
-        urlKey: 'SEMANAL_VIXEN_URL',
     },
     empire: {
         label: 'Empire Room',
         color: '#6A20A6',
-        urlKey: 'SEMANAL_EMPIRE_URL',
     },
 };
 
@@ -42,14 +38,6 @@ function formatNumber(num) {
     const n = Number(num) || 0;
     if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
     return Math.round(n).toString();
-}
-
-function getSalaUrl(salaId) {
-    const cfg = SALAS[salaId];
-    if (!cfg) return null;
-    const url = CONFIG[cfg.urlKey];
-    if (!url || String(url).includes('PLACEHOLDER')) return null;
-    return url;
 }
 
 async function initRanking() {
@@ -80,45 +68,36 @@ async function loadSalaRanking(salaId, container) {
     container.style.setProperty('--sala-accent', cfg.color);
     container.innerHTML = `<div class="mensaje-cargando">Cargando ${escapeHtml(cfg.label)}...</div>`;
 
-    const url = getSalaUrl(salaId);
-    if (!url) {
-        container.innerHTML = `
-            <div class="mensaje-cargando">
-                Aún no hay hoja de cálculo para <strong>${escapeHtml(cfg.label)}</strong>.
-            </div>`;
-        return;
-    }
-
     try {
-        const data = await fetchSheetData(url);
-        const items = parseSalaRanking(data);
+        const { data: latestWeeks, error: weekError } = await window.nexusSupabase
+            .from('weekly_rankings')
+            .select('week_start')
+            .eq('room', salaId)
+            .order('week_start', { ascending: false })
+            .limit(1);
+        if (weekError) throw weekError;
+        if (!latestWeeks || !latestWeeks.length) {
+            displaySala([], cfg, container);
+            return;
+        }
+
+        const { data, error } = await window.nexusSupabase
+            .from('weekly_rankings')
+            .select('clan_name,points')
+            .eq('room', salaId)
+            .eq('week_start', latestWeeks[0].week_start)
+            .order('points', { ascending: false })
+            .order('clan_name', { ascending: true });
+        if (error) throw error;
+        const items = (data || []).map(row => ({
+            nombre: row.clan_name,
+            puntos: Number(row.points) || 0,
+        }));
         displaySala(items, cfg, container);
     } catch (e) {
         console.error(e);
         container.innerHTML = `<div class="error-message">Error al cargar ${escapeHtml(cfg.label)}</div>`;
     }
-}
-
-/**
- * CSV (tras saltar 1ª línea del título):
- * col0=S, col1=NOMBRE, col2=L, col3=M, col4=X, col5=J, col6=TOTAL
- */
-function parseSalaRanking(data) {
-    if (!data || !data.length) return [];
-
-    return data
-        .map(r => {
-            const nombre = String(r[1] || '').trim();
-            const total = parseFloat(String(r[6] || '0').replace(',', '.')) || 0;
-            return { nombre, puntos: total };
-        })
-        .filter(x => {
-            if (!x.nombre) return false;
-            const n = x.nombre.toLowerCase();
-            if (n.includes('nombre') || n === 's' || n === 'total') return false;
-            return true;
-        })
-        .sort((a, b) => b.puntos - a.puntos || a.nombre.localeCompare(b.nombre));
 }
 
 function displaySala(items, cfg, container) {

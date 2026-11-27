@@ -16,10 +16,12 @@ async function initClanes() {
     if (!container) return;
 
     try {
-        const mainData = await fetchSheetData(CONFIG.CLANES_URL);
-        const active = filterActiveClans(mainData);
+        const { data: active, error } = await window.nexusSupabase
+            .from('clans')
+            .select('source_id,name,tag,logo_url,gold_medals,silver_medals,bronze_medals');
+        if (error) throw error;
 
-        if (!active.length) {
+        if (!active || !active.length) {
             container.innerHTML = '<div class="mensaje-cargando">No hay clanes registrados aún</div>';
             return;
         }
@@ -52,16 +54,15 @@ async function initClanes() {
 }
 
 function processClansData(data) {
-    const cols = CONFIG.CLANES_COLUMNS;
     return data.map(row => {
-        const oro    = parseInt(row[cols.ORO])    || 0;
-        const plata  = parseInt(row[cols.PLATA])  || 0;
-        const bronce = parseInt(row[cols.BRONCE]) || 0;
+        const oro    = Number(row.gold_medals) || 0;
+        const plata  = Number(row.silver_medals) || 0;
+        const bronce = Number(row.bronze_medals) || 0;
         return {
-            nombre: row[cols.NOMBRE_DE_CLAN] || 'Sin nombre',
-            tag:    row[cols.TAG_DEL_CLAN] || '',
-            logo:   getLogoUrl(row[cols.ID], row[cols.LOGO]),
-            id:     row[cols.ID] || '—',
+            nombre: row.name || 'Sin nombre',
+            tag:    row.tag || '',
+            logo:   getLogoUrl(row.source_id || '', row.logo_url),
+            id:     row.source_id || '—',
             oro, plata, bronce,
             medallas: oro + plata + bronce,
         };
@@ -112,6 +113,16 @@ function aplicarFiltros(container) {
     }
 }
 
+function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+    })[character]);
+}
+
 function displayClanes(clans, container, filtrado = false) {
     if (!clans.length) {
         container.innerHTML = '<div class="mensaje-cargando">No se encontró ningún clan con ese criterio</div>';
@@ -125,11 +136,11 @@ function displayClanes(clans, container, filtrado = false) {
         <article class="clan-row">
             <div class="clan-row-main">
                 <span class="clan-row-rank">#${rank}</span>
-                <img src="${clan.logo}" alt="${clan.nombre}" class="clan-row-logo"
-                     onerror="this.src='${CONFIG.LOGO_DEFAULT}'">
+                <img src="${escapeHtml(clan.logo)}" alt="${escapeHtml(clan.nombre)}" class="clan-row-logo"
+                     onerror="this.src='${escapeHtml(CONFIG.LOGO_DEFAULT)}'">
                 <div class="clan-row-info">
-                    <h3 class="clan-row-name">${clan.nombre}</h3>
-                    <p class="clan-row-meta">${clan.tag || '—'} · ID ${clan.id}</p>
+                    <h3 class="clan-row-name">${escapeHtml(clan.nombre)}</h3>
+                    <p class="clan-row-meta">${escapeHtml(clan.tag || '—')} · ID ${escapeHtml(clan.id)}</p>
                 </div>
             </div>
             <div class="clan-row-medals">

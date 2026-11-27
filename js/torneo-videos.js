@@ -12,45 +12,27 @@ function driveId(url) {
     return m ? m[1] : '';
 }
 
-function parseCSVLine(line) {
-    const result = [];
-    let current = '';
-    let inside = false;
-    for (let i = 0; i < line.length; i++) {
-        const c = line[i];
-        if (c === '"') inside = !inside;
-        else if (c === ',' && !inside) {
-            result.push(current);
-            current = '';
-        } else current += c;
-    }
-    result.push(current);
-    return result;
-}
-
 async function initVideos() {
     const feed = document.getElementById('videosFeed');
     const grid = document.getElementById('videosGrid');
     const container = feed || grid;
     if (!container) return;
 
-    const url = CONFIG.TORNEO_VIDEOS_URL;
-    if (!url || String(url).includes('PLACEHOLDER')) {
-        container.innerHTML = '<div class="mensaje-cargando">No hay hoja de videos configurada</div>';
-        return;
-    }
-
     try {
-        const res = await fetch(url);
-        const text = await res.text();
-        const lines = text.trim().split('\n');
-        const videos = [];
-        for (let i = 1; i < lines.length; i++) {
-            const row = parseCSVLine(lines[i]);
-            const link = (row[1] || '').trim();
-            const id = driveId(link);
-            if (id) videos.push({ id });
+        let query = window.nexusSupabase
+            .from('tournament_videos')
+            .select('event_date,video_url')
+            .order('event_date', { ascending: false });
+        const eventDate = new URLSearchParams(window.location.search).get('fecha');
+        if (eventDate && /^\d{4}-\d{2}-\d{2}$/.test(eventDate)) {
+            query = query.eq('event_date', eventDate);
         }
+
+        const { data, error } = await query;
+        if (error) throw error;
+        const videos = (data || [])
+            .map(row => ({ id: driveId(row.video_url) }))
+            .filter(video => video.id);
 
         if (!videos.length) {
             container.innerHTML = '<div class="mensaje-cargando">Sin videos</div>';

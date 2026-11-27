@@ -8,26 +8,18 @@
         dynasty: {
             label: 'Dynasty Room',
             color: '#E61C8A',
-            diarioKey: 'DIARIOS_DYNASTY_URL',
-            semanalKey: 'SEMANAL_DYNASTY_URL',
         },
         limited: {
             label: 'Limited Room',
             color: '#3DDB6A',
-            diarioKey: 'DIARIOS_LIMITED_URL',
-            semanalKey: 'SEMANAL_LIMITED_URL',
         },
         vixen: {
             label: 'Vixen Room',
             color: '#A60201',
-            diarioKey: 'DIARIOS_VIXEN_URL',
-            semanalKey: 'SEMANAL_VIXEN_URL',
         },
         empire: {
             label: 'Empire Room',
             color: '#6A20A6',
-            diarioKey: 'DIARIOS_EMPIRE_URL',
-            semanalKey: 'SEMANAL_EMPIRE_URL',
         },
     };
 
@@ -47,77 +39,6 @@
         n = Number(n) || 0;
         if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
         return Math.round(n).toString();
-    }
-
-    function num(v) {
-        const n = parseFloat(String(v == null ? '' : v).replace(',', '.').trim());
-        return isNaN(n) ? 0 : n;
-    }
-
-    function cleanName(n) {
-        return String(n || '').replace(/^►\s*/, '').trim();
-    }
-
-    /* ── Semanal: nombre + TOTAL ── */
-    function parseSemanal(data) {
-        if (!data || !data.length) return [];
-        return data
-            .map(r => {
-                const nombre = cleanName(r[1] || r[0]);
-                const puntos = num(r[6]); // TOTAL en formato semanal S|NOMBRE|L|M|X|J|TOTAL|K.S
-                // fallback other layouts
-                const puntos2 = puntos || num(r[7]) || num(r[2]);
-                return { nombre, puntos: puntos2 };
-            })
-            .filter(x => {
-                if (!x.nombre) return false;
-                const n = x.nombre.toLowerCase();
-                if (n.includes('nombre') || n.includes('equipo') || n === 's' || n === 'total') return false;
-                return x.puntos > 0;
-            })
-            .sort((a, b) => b.puntos - a.puntos || a.nombre.localeCompare(b.nombre));
-    }
-
-    /* ── Diario por días ── */
-    function normalizeDay(cell) {
-        const s = String(cell || '').toUpperCase().normalize('NFD').replace(/\p{M}/gu, '').trim();
-        if (s.includes('LUNES')) return 'LUNES';
-        if (s.includes('MARTES')) return 'MARTES';
-        if (s.includes('MIERCOLES')) return 'MIERCOLES';
-        if (s.includes('JUEVES')) return 'JUEVES';
-        if (s.includes('VIERNES')) return 'VIERNES';
-        return null;
-    }
-
-    function parseAllDays(data) {
-        const byDay = {};
-        let current = null;
-        for (let i = 0; i < (data || []).length; i++) {
-            const r = data[i];
-            const joined = r.map(c => String(c || '')).join(' ');
-            const day = normalizeDay(joined) || normalizeDay(r[0]);
-            if (day) {
-                current = day;
-                if (!byDay[current]) byDay[current] = [];
-                continue;
-            }
-            if (!current) continue;
-            const c0 = String(r[0] || '').toUpperCase();
-            const c1 = String(r[1] || '').toUpperCase();
-            if (c0 === 'S' || c1.includes('EQUIPO') || c1.includes('CLAN')) continue;
-            const nombre = cleanName(r[1]);
-            if (!nombre) continue;
-            byDay[current].push({
-                nombre,
-                p1: num(r[2]),
-                k1: num(r[3]),
-                p2: num(r[4]),
-                k2: num(r[5]),
-                total: num(r[7]),
-                k: num(r[8]),
-            });
-        }
-        return byDay;
     }
 
     function topP(items, keyP, keyK, limit) {
@@ -267,23 +188,66 @@
         el.style.setProperty('--sala-accent', _cfg.color);
         el.innerHTML = `<div class="mensaje-cargando">Cargando ranking...</div>`;
 
-        if (typeof CONFIG === 'undefined' || typeof fetchSheetData !== 'function') {
-            el.innerHTML = '<div class="error-message">Falta config-global.js</div>';
-            return;
-        }
-
         try {
-            const semanalUrl = CONFIG[_cfg.semanalKey];
-            const diarioUrl = CONFIG[_cfg.diarioKey];
+            const { data: latestWeekly, error: weeklyDateError } = await window.nexusSupabase
+                .from('weekly_rankings')
+                .select('week_start')
+                .eq('room', salaId)
+                .order('week_start', { ascending: false })
+                .limit(1);
+            if (weeklyDateError) throw weeklyDateError;
 
-            if (semanalUrl && !String(semanalUrl).includes('PLACEHOLDER')) {
-                const dataS = await fetchSheetData(semanalUrl);
-                _puntos = parseSemanal(dataS);
+            _puntos = [];
+            if (latestWeekly && latestWeekly.length) {
+                const { data, error } = await window.nexusSupabase
+                    .from('weekly_rankings')
+                    .select('clan_name,points')
+                    .eq('room', salaId)
+                    .eq('week_start', latestWeekly[0].week_start)
+                    .order('points', { ascending: false })
+                    .order('clan_name', { ascending: true });
+                if (error) throw error;
+                _puntos = (data || []).map(row => ({
+                    nombre: row.clan_name,
+                    puntos: Number(row.points) || 0,
+                }));
             }
 
-            if (diarioUrl && !String(diarioUrl).includes('PLACEHOLDER')) {
-                const dataD = await fetchSheetData(diarioUrl);
-                _byDay = parseAllDays(dataD);
+            const { data: latestDaily, error: dailyDateError } = await window.nexusSupabase
+                .from('daily_rankings')
+                .select('week_start')
+                .eq('room', salaId)
+                .order('week_start', { ascending: false })
+                .limit(1);
+            if (dailyDateError) throw dailyDateError;
+
+            _byDay = {};
+            if (latestDaily && latestDaily.length) {
+                const { data, error } = await window.nexusSupabase
+                    .from('daily_rankings')
+                    .select('weekday,clan_name,room_1_points,room_1_kills,room_2_points,room_2_kills,total_points,total_kills')
+                    .eq('room', salaId)
+                    .eq('week_start', latestDaily[0].week_start)
+                    .order('weekday', { ascending: true })
+                    .order('clan_name', { ascending: true });
+                if (error) throw error;
+
+                const days = ['', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES'];
+                (data || []).forEach(row => {
+                    const day = days[row.weekday];
+                    if (!day) return;
+                    if (!_byDay[day]) _byDay[day] = [];
+                    _byDay[day].push({
+                        nombre: row.clan_name,
+                        p1: Number(row.room_1_points) || 0,
+                        k1: Number(row.room_1_kills) || 0,
+                        p2: Number(row.room_2_points) || 0,
+                        k2: Number(row.room_2_kills) || 0,
+                        total: Number(row.total_points) || 0,
+                        k: Number(row.total_kills) || 0,
+                    });
+                });
+
                 const order = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES'];
                 const withData = order.find(d => (_byDay[d] || []).some(x => x.p1 || x.p2 || x.k));
                 if (withData) _dia = withData;

@@ -10,9 +10,13 @@ let _baneos = [];
 let _filtroTipo = 'todos';
 
 function escapeHtml(t) {
-    const d = document.createElement('div');
-    d.textContent = t == null ? '' : String(t);
-    return d.innerHTML;
+    return String(t == null ? '' : t).replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+    })[character]);
 }
 
 /** Extrae file id de links de Google Drive */
@@ -70,7 +74,12 @@ function parsePruebaUrls(raw) {
 
 async function initBaneos() {
     const list = document.getElementById('baneosList');
-    if (!list) return;
+    const loginPanel = document.getElementById('banLoginPanel');
+    const adminContent = document.getElementById('banAdminContent');
+    const loginForm = document.getElementById('banLoginForm');
+    const authMessage = document.getElementById('banAuthMessage');
+    const supabase = window.nexusSupabase;
+    if (!list || !loginPanel || !adminContent || !loginForm || !supabase) return;
 
     document.querySelectorAll('#banFiltros .filtro-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -105,47 +114,112 @@ async function initBaneos() {
         }
     });
 
-    if (!CONFIG.BANEOS_URL || String(CONFIG.BANEOS_URL).includes('PLACEHOLDER')) {
-        list.innerHTML = `<div class="mensaje-cargando">
-            Configura <code>BANEOS_URL</code> en config-global.js con el CSV de la hoja.
-        </div>`;
-        return;
+    loginForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        authMessage.textContent = '';
+        const submit = loginForm.querySelector('button[type="submit"]');
+        submit.disabled = true;
+        try {
+            const { error } = await supabase.auth.signInWithPassword({
+                email: document.getElementById('banEmail').value.trim(),
+                password: document.getElementById('banPassword').value,
+            });
+            if (error) throw error;
+            await loadAdminSession();
+        } catch (error) {
+            console.error('Error al iniciar sesión de administrador:', error);
+            authMessage.textContent = 'No se pudo iniciar sesión o esta cuenta no tiene acceso de administrador.';
+        } finally {
+            submit.disabled = false;
+        }
+    });
+
+    document.getElementById('banSignOut').addEventListener('click', async () => {
+        const { error } = await supabase.auth.signOut();
+        if (error) {
+            console.error('Error al cerrar sesión:', error);
+            authMessage.textContent = 'No se pudo cerrar la sesión. Inténtalo de nuevo.';
+            return;
+        }
+        _baneos = [];
+        adminContent.hidden = true;
+        loginPanel.hidden = false;
+        document.getElementById('baneosCount').textContent = 'Acceso solo para administradores';
+        authMessage.textContent = '';
+    });
+
+    async function loadAdminSession() {
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        const user = sessionData.session && sessionData.session.user;
+        if (!user) {
+            adminContent.hidden = true;
+            loginPanel.hidden = false;
+            return;
+        }
+
+        const { data: membership, error: membershipError } = await supabase
+            .from('admin_users')
+            .select('user_id')
+            .eq('user_id', user.id)
+            .maybeSingle();
+        if (membershipError) throw membershipError;
+        if (!membership) {
+            await supabase.auth.signOut();
+            throw new Error('La cuenta no pertenece a admin_users.');
+        }
+
+        loginPanel.hidden = true;
+        adminContent.hidden = false;
+        await loadBanRecords();
+    }
+
+    async function loadBanRecords() {
+        list.innerHTML = '<div class="mensaje-cargando">Cargando baneos...</div>';
+        try {
+            const { data, error } = await supabase
+                .from('ban_records')
+                .select('record_type,clan_name,leader_phone,player_name,player_uid,reason,evidence_urls,community,notes,submitted_at,created_at')
+                .order('submitted_at', { ascending: false, nullsFirst: false })
+                .order('created_at', { ascending: false });
+            if (error) throw error;
+            _baneos = parseBaneos(data || []);
+            renderFiltered();
+        } catch (error) {
+            console.error('Error al cargar baneos:', error);
+            list.innerHTML = '<div class="error-message">Error al cargar baneos</div>';
+        }
     }
 
     try {
-        const data = await fetchSheetData(CONFIG.BANEOS_URL);
-        _baneos = parseBaneos(data);
-        renderFiltered();
-    } catch (e) {
-        console.error(e);
-        list.innerHTML = '<div class="error-message">Error al cargar baneos</div>';
+        await loadAdminSession();
+    } catch (error) {
+        console.error('Error al validar acceso administrativo:', error);
+        loginPanel.hidden = false;
+        adminContent.hidden = true;
+        authMessage.textContent = 'Inicia sesión con una cuenta autorizada para consultar los baneos.';
     }
 }
 
-function parseBaneos(data) {
-    if (!data || !data.length) return [];
-    const C = CONFIG.BANEOS_COLUMNS || {};
-    return data
-        .map(row => {
-            const tipoRaw = String(row[C.TIPO] || row[1] || '').trim() || 'Clan';
-            const tipo = /jugador/i.test(tipoRaw) ? 'jugador' : 'clan';
-            const pruebaRaw = String(row[C.PRUEBA] || row[7] || '').trim();
-            return {
-                tipo,
-                clan: String(row[C.NOMBRE_CLAN] || row[2] || '').trim(),
-                tel: String(row[C.TELEFONO_LIDER] || row[3] || '').trim(),
-                jugador: String(row[C.NOMBRE_JUGADOR] || row[4] || '').trim(),
-                uid: String(row[C.UID] || row[5] || '').trim(),
-                razon: String(row[C.RAZON] || row[6] || '').trim(),
-                prueba: pruebaRaw,
-                pruebaUrls: parsePruebaUrls(pruebaRaw).map(toEmbedImageUrl).filter(Boolean),
-                comunidad: String(row[C.COMUNIDAD] || row[8] || '').trim(),
-                notas: String(row[C.NOTAS] || row[9] || '').trim(),
-                fecha: String(row[C.TIMESTAMP] || row[0] || '').trim(),
-            };
-        })
-        .filter(x => x.clan || x.jugador || x.uid)
-        .reverse();
+function parseBaneos(rows) {
+    return rows.map(row => {
+        const urls = Array.isArray(row.evidence_urls)
+            ? row.evidence_urls
+            : parsePruebaUrls(row.evidence_urls);
+        return {
+            tipo: row.record_type === 'player' ? 'jugador' : 'clan',
+            clan: String(row.clan_name || '').trim(),
+            tel: String(row.leader_phone || '').trim(),
+            jugador: String(row.player_name || '').trim(),
+            uid: String(row.player_uid || '').trim(),
+            razon: String(row.reason || '').trim(),
+            prueba: urls.join(', '),
+            pruebaUrls: urls.map(toEmbedImageUrl).filter(Boolean),
+            comunidad: String(row.community || '').trim(),
+            notas: String(row.notes || '').trim(),
+            fecha: row.submitted_at || row.created_at || '',
+        };
+    }).filter(row => row.clan || row.jugador || row.uid);
 }
 
 function renderFiltered() {

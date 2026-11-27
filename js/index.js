@@ -16,27 +16,13 @@ async function initIndex() {
     const statSalas = document.getElementById('statSalas');
     const contador = document.getElementById('contadorClanes');
 
-    // Placeholder mientras no haya Sheets reales
-    if (!CONFIG.CLANES_URL || CONFIG.CLANES_URL.includes('PLACEHOLDER')) {
-        if (statClanes) statClanes.textContent = '0';
-        if (statJugadores) statJugadores.textContent = '0';
-        if (statSalas) statSalas.textContent = '4';
-        if (contador) contador.textContent = 'Conecta las hojas de cálculo para ver los datos';
-        if (container) {
-            container.innerHTML = `
-                <div class="mensaje-cargando" style="grid-column:1/-1">
-                    Aún no hay clanes cargados.<br>
-                    <span class="text-muted" style="font-size:0.9rem">Configura CLANES_URL en config-global.js</span>
-                </div>`;
-        }
-        return;
-    }
-
     try {
-        const data = await fetchSheetData(CONFIG.CLANES_URL);
-        const allClans = filterActiveClans(data);
+        const { data: allClans, error } = await window.nexusSupabase
+            .from('clans')
+            .select('source_id,name,tag,logo_url,gold_medals,silver_medals,bronze_medals');
+        if (error) throw error;
 
-        if (!allClans.length) {
+        if (!allClans || !allClans.length) {
             if (container) {
                 container.innerHTML = '<p class="mensaje-cargando">Aún no hay clanes activos registrados.</p>';
             }
@@ -45,7 +31,7 @@ async function initIndex() {
 
         const processed = processAndSort(allClans);
         const byMedallero = [...processed].sort((a, b) =>
-            (b.oro + b.plata + b.bronce) - (a.oro + a.plata + a.bronce) || b.total - a.total
+            b.medallas - a.medallas || a.nombre.localeCompare(b.nombre)
         );
 
         if (statClanes) statClanes.textContent = processed.length + '+';
@@ -65,22 +51,19 @@ async function initIndex() {
 }
 
 function processAndSort(clans) {
-    const cols = CONFIG.CLANES_COLUMNS;
     return clans.map(row => {
-        const oro    = parseInt(row[cols.ORO])    || 0;
-        const plata  = parseInt(row[cols.PLATA])  || 0;
-        const bronce = parseInt(row[cols.BRONCE]) || 0;
-        const total  = typeof calcularPuntos === 'function' ? calcularPuntos(row) : 0;
+        const oro    = Number(row.gold_medals) || 0;
+        const plata  = Number(row.silver_medals) || 0;
+        const bronce = Number(row.bronze_medals) || 0;
         return {
-            nombre: row[cols.NOMBRE_DE_CLAN] || 'Sin nombre',
-            tag:    row[cols.TAG_DEL_CLAN] || '',
-            logo:   getLogoUrl(row[cols.ID], row[cols.LOGO]),
-            id:     row[cols.ID],
+            nombre: row.name || 'Sin nombre',
+            tag:    row.tag || '',
+            logo:   getLogoUrl(row.source_id || '', row.logo_url),
+            id:     row.source_id,
             oro, plata, bronce,
             medallas: oro + plata + bronce,
-            total,
         };
-    }).sort((a, b) => b.total - a.total);
+    }).sort((a, b) => b.medallas - a.medallas);
 }
 
 function renderDestacados(clans) {
@@ -101,10 +84,10 @@ function renderDestacados(clans) {
         html += `
         <div class="clan-card${isLeader ? ' leader' : ''}">
             <div class="clan-rank ${rankClass}">#${rank}</div>
-            <img src="${clan.logo}" alt="${clan.nombre}" class="clan-logo"
-                 onerror="this.src='${CONFIG.LOGO_DEFAULT}'">
-            <div class="clan-name">${clan.nombre}</div>
-            <div class="clan-tag">${clan.tag}</div>
+            <img src="${escapeHome(clan.logo)}" alt="${escapeHome(clan.nombre)}" class="clan-logo"
+                 onerror="this.src='${escapeHome(CONFIG.LOGO_DEFAULT)}'">
+            <div class="clan-name">${escapeHome(clan.nombre)}</div>
+            <div class="clan-tag">${escapeHome(clan.tag)}</div>
             <div class="clan-stats">
                 <div>
                     <div class="clan-stat-value">🏅 ${clan.medallas}</div>
@@ -173,9 +156,13 @@ async function loadTorneosHome() {
 }
 
 function escapeHome(text) {
-    const d = document.createElement('div');
-    d.textContent = text == null ? '' : String(text);
-    return d.innerHTML;
+    return String(text == null ? '' : text).replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+    })[character]);
 }
 
 function loadStreamersHome() {
