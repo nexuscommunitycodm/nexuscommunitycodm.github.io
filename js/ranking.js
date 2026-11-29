@@ -77,7 +77,7 @@ async function loadSalaRanking(salaId, container) {
             .limit(1);
         if (weekError) throw weekError;
         if (!latestWeeks || !latestWeeks.length) {
-            displaySala([], cfg, container);
+            displaySala([], cfg, container, null);
             return;
         }
 
@@ -93,14 +93,14 @@ async function loadSalaRanking(salaId, container) {
             nombre: row.clan_name,
             puntos: Number(row.points) || 0,
         }));
-        displaySala(items, cfg, container);
+        displaySala(items, cfg, container, latestWeeks[0].week_start);
     } catch (e) {
         console.error(e);
         container.innerHTML = `<div class="error-message">Error al cargar ${escapeHtml(cfg.label)}</div>`;
     }
 }
 
-function displaySala(items, cfg, container) {
+function displaySala(items, cfg, container, weekStart) {
     if (!items.length) {
         container.innerHTML = `<div class="mensaje-cargando">Sin datos para ${escapeHtml(cfg.label)} esta semana</div>`;
         return;
@@ -119,7 +119,7 @@ function displaySala(items, cfg, container) {
             <div class="rank-pos">${posLabel}</div>
             <div class="rank-info">
                 <div class="rank-name">${escapeHtml(clan.nombre)}</div>
-                <div class="rank-meta">${escapeHtml(cfg.label)} · Semana actual</div>
+                <div class="rank-meta">${escapeHtml(cfg.label)} · Semana del ${escapeHtml(weekStart)}</div>
             </div>
             <div class="rank-score">
                 <div class="rank-score-num">${formatNumber(clan.puntos)}</div>

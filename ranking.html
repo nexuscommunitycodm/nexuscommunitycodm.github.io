@@ -25,6 +25,23 @@
     <link rel="icon" type="image/png" href="logo/logo.png">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;900&family=Rajdhani:wght@400;600;700&display=swap">
     <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .ranking-admin[hidden], .ranking-admin-form[hidden], .ranking-admin-panel[hidden] { display: none; }
+        .ranking-admin { margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--border); }
+        .ranking-admin-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; margin: 1rem 0 2rem; }
+        .ranking-admin-form label { display: grid; gap: 0.35rem; }
+        .ranking-admin-form input, .ranking-admin-form select {
+            width: 100%; padding: 0.7rem; border: 1px solid var(--border-light);
+            border-radius: var(--radius-sm); background: var(--bg-card); color: var(--text);
+        }
+        .ranking-admin-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 0.7rem; }
+        .ranking-admin-table-wrap { overflow-x: auto; margin: 1rem 0 2rem; }
+        .ranking-admin-table { width: 100%; min-width: 650px; border-collapse: collapse; }
+        .ranking-admin-table th, .ranking-admin-table td { padding: 0.65rem; border-bottom: 1px solid var(--border); text-align: left; }
+        .ranking-admin-table th { color: var(--text-muted); }
+        .ranking-admin-message { min-height: 1.5em; }
+        .ranking-admin-panel[hidden] { display: none; }
+    </style>
 </head>
 <body>
 
@@ -50,6 +67,95 @@
                 <div class="ranking-list" id="rankingContainer">
                     <div class="mensaje-cargando">Cargando ranking...</div>
                 </div>
+
+                <section id="rankingAdmin" class="ranking-admin" hidden>
+                    <h2 class="section-title">Administrar ranking</h2>
+                    <p class="text-muted">Solo administradores pueden guardar o eliminar resultados.</p>
+                    <div class="filtros" id="rankingAdminModes">
+                        <button class="filtro-btn active" type="button" data-mode="weekly">Puntos semanales</button>
+                        <button class="filtro-btn" type="button" data-mode="daily">Resultados diarios</button>
+                    </div>
+                    <p id="rankingAdminMessage" class="ranking-admin-message" role="status" aria-live="polite"></p>
+
+                    <div id="weeklyAdminPanel" class="ranking-admin-panel">
+                        <h3>Ranking semanal</h3>
+                        <form id="weeklyAdminForm" class="ranking-admin-form">
+                            <input name="id" type="hidden">
+                            <label>Sala
+                                <select name="room" required>
+                                    <option value="dynasty">Dynasty Room</option>
+                                    <option value="limited">Limited Room</option>
+                                    <option value="vixen">Vixen Room</option>
+                                    <option value="empire">Empire Room</option>
+                                </select>
+                            </label>
+                            <label>Inicio de semana (lunes)
+                                <input name="week_start" type="date" required>
+                            </label>
+                            <label>Nombre del clan
+                                <input name="clan_name" maxlength="120" required>
+                            </label>
+                            <label>Puntos
+                                <input name="points" type="number" min="0" step="any" required>
+                            </label>
+                            <label>Kills (opcional)
+                                <input name="kills" type="number" min="0" step="any">
+                            </label>
+                            <div class="ranking-admin-actions">
+                                <button class="btn btn-primary" type="submit">Guardar puntos</button>
+                                <button class="btn btn-secondary" type="reset">Limpiar</button>
+                            </div>
+                        </form>
+                        <div id="weeklyAdminRows" class="ranking-admin-table-wrap"></div>
+                    </div>
+
+                    <div id="dailyAdminPanel" class="ranking-admin-panel" hidden>
+                        <h3>Resultados diarios</h3>
+                        <form id="dailyAdminForm" class="ranking-admin-form">
+                            <input name="id" type="hidden">
+                            <label>Sala
+                                <select name="room" required>
+                                    <option value="dynasty">Dynasty Room</option>
+                                    <option value="limited">Limited Room</option>
+                                    <option value="vixen">Vixen Room</option>
+                                    <option value="empire">Empire Room</option>
+                                </select>
+                            </label>
+                            <label>Inicio de semana (lunes)
+                                <input name="week_start" type="date" required>
+                            </label>
+                            <label>Día
+                                <select name="weekday" required>
+                                    <option value="1">Lunes</option>
+                                    <option value="2">Martes</option>
+                                    <option value="3">Miércoles</option>
+                                    <option value="4">Jueves</option>
+                                    <option value="5">Viernes</option>
+                                </select>
+                            </label>
+                            <label>Nombre del clan
+                                <input name="clan_name" maxlength="120" required>
+                            </label>
+                            <label>Sala 1 — puntos
+                                <input name="room_1_points" type="number" min="0" step="any" required value="0">
+                            </label>
+                            <label>Sala 1 — kills
+                                <input name="room_1_kills" type="number" min="0" step="any" required value="0">
+                            </label>
+                            <label>Sala 2 — puntos
+                                <input name="room_2_points" type="number" min="0" step="any" required value="0">
+                            </label>
+                            <label>Sala 2 — kills
+                                <input name="room_2_kills" type="number" min="0" step="any" required value="0">
+                            </label>
+                            <div class="ranking-admin-actions">
+                                <button class="btn btn-primary" type="submit">Guardar resultado diario</button>
+                                <button class="btn btn-secondary" type="reset">Limpiar</button>
+                            </div>
+                        </form>
+                        <div id="dailyAdminRows" class="ranking-admin-table-wrap"></div>
+                    </div>
+                </section>
             </div>
         </section>
     </main>
@@ -90,5 +196,6 @@
     <script src="js/theme.js"></script>
     <script src="js/navbar.js"></script>
     <script src="js/ranking.js"></script>
+    <script src="js/ranking-admin.js"></script>
 </body>
 </html>

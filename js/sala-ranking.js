@@ -44,7 +44,7 @@
     function topP(items, keyP, keyK, limit) {
         return [...items]
             .filter(x => x[keyP] > 0)
-            .sort((a, b) => a[keyP] - b[keyP] || b[keyK] - a[keyK])
+            .sort((a, b) => b[keyP] - a[keyP] || b[keyK] - a[keyK])
             .slice(0, limit);
     }
 

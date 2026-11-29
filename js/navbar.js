@@ -24,6 +24,7 @@
         { href: 'settings.html', label: 'Config' },
     ];
 
+    const ACCESS_URL = 'acceso.html';
     const REGISTER_URL = 'registro-clan.html';
 
     const WORDMARKS = {
@@ -66,6 +67,7 @@
                 </a>
                 <ul class="nx-nav-links" id="nxNavLinks">
                     ${linksHtml}
+                    <li><a href="${ACCESS_URL}">Iniciar sesión</a></li>
                     <li><a href="${REGISTER_URL}" class="nx-cta">+ Registrar Clan</a></li>
                 </ul>
                 <button class="nx-hamburger" id="nxHamburger" aria-label="Menú">
