@@ -2,22 +2,34 @@ document.addEventListener('DOMContentLoaded', initRankingAdmin);
 
 function initRankingAdmin() {
     const supabase = window.nexusSupabase;
-    const adminPanel = document.getElementById('rankingAdmin');
+    const form = document.getElementById('rankingBulkForm');
     const message = document.getElementById('rankingAdminMessage');
-    const weeklyForm = document.getElementById('weeklyAdminForm');
-    const dailyForm = document.getElementById('dailyAdminForm');
-    if (!adminPanel || !message || !weeklyForm || !dailyForm) return;
+    if (!form || !message) return;
     if (!supabase) {
-        console.error('Supabase no está disponible para el panel de ranking.');
+        message.textContent = 'No se pudo conectar con Supabase.';
+        message.dataset.error = 'true';
         return;
     }
 
+    const rosterInput = document.getElementById('rankingRosterInput');
+    const rosterTable = document.getElementById('rankingRosterTable');
     const weeklyRows = document.getElementById('weeklyAdminRows');
-    const dailyRows = document.getElementById('dailyAdminRows');
-    const weeklyPanel = document.getElementById('weeklyAdminPanel');
-    const dailyPanel = document.getElementById('dailyAdminPanel');
-    let weeklyRecords = [];
-    let dailyRecords = [];
+    const saveButton = document.getElementById('saveRankingRoster');
+    const scoringNote = document.getElementById('rankingScoringNote');
+    let roster = [];
+    let existingRows = [];
+    let defaultWeek = currentMonday();
+
+    function currentMonday() {
+        const today = new Date();
+        const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+        return [
+            monday.getFullYear(),
+            String(monday.getMonth() + 1).padStart(2, '0'),
+            String(monday.getDate()).padStart(2, '0'),
+        ].join('-');
+    }
 
     function escapeHtml(value) {
         return String(value == null ? '' : value).replace(/[&<>"']/g, character => ({
@@ -29,27 +41,119 @@ function initRankingAdmin() {
         })[character]);
     }
 
-    function currentMonday() {
-        const date = new Date();
-        date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
-        const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-        return localDate.toISOString().slice(0, 10);
-    }
-
-    const defaultWeek = currentMonday();
-    weeklyForm.elements.namedItem('week_start').value = defaultWeek;
-    dailyForm.elements.namedItem('week_start').value = defaultWeek;
-
     function setMessage(text, isError) {
         message.textContent = text;
-        message.style.color = isError ? 'var(--danger)' : 'var(--success)';
+        if (isError === undefined) delete message.dataset.error;
+        else message.dataset.error = String(isError);
+    }
+
+    function values() {
+        return {
+            room: form.elements.namedItem('room').value,
+            weekStart: form.elements.namedItem('week_start').value,
+            weekday: Number(form.elements.namedItem('weekday').value),
+        };
+    }
+
+    function placementPoints(room, position) {
+        if (!position) return 0;
+        if (room === 'dynasty') {
+            if (position === 1) return 20;
+            if (position === 2) return 15;
+            if (position === 3) return 10;
+            if (position <= 5) return 6;
+            if (position <= 10) return 3;
+            return 0;
+        }
+        if (position === 1) return 25;
+        if (position === 2) return 20;
+        if (position === 3) return 18;
+        if (position === 4) return 16;
+        if (position === 5) return 14;
+        if (position <= 10) return 10;
+        if (position <= 15) return 8;
+        if (position <= 20) return 6;
+        if (position <= 23) return 2;
+        return 0;
+    }
+
+    function rowTotal(row, room) {
+        return placementPoints(room, Number(row.p1)) + Number(row.k1 || 0)
+            + placementPoints(room, Number(row.p2)) + Number(row.k2 || 0);
+    }
+
+    function updateScoringNote() {
+        if (!scoringNote) return;
+        const room = values().room;
+        scoringNote.textContent = room === 'dynasty'
+            ? 'Dynasty: puestos 1–3 = 20/15/10; 4–5 = 6; 6–10 = 3. Cada kill suma 1 punto.'
+            : 'Limited, Vixen y Empire: puestos 1–5 = 25/20/18/16/14; 6–10 = 10; 11–15 = 8; 16–20 = 6; 21–23 = 2. Cada kill suma 1 punto.';
+    }
+
+    function parseClanNames(text) {
+        const names = text.split(/\r?\n/)
+            .map(line => line
+                .replace(/^\s*(?:(?:[>▶▷►•▪*-]\s*)|(?:\d{1,3}(?:[.)\-:]\s*|\s+)))+/, '')
+                .replace(/[🔒🔐🔓]/g, '')
+                .trim())
+            .filter(Boolean);
+        const seen = new Set();
+        const duplicates = [];
+        for (const name of names) {
+            const key = name.toLocaleLowerCase('es');
+            if (seen.has(key)) duplicates.push(name);
+            seen.add(key);
+        }
+        if (duplicates.length) {
+            throw new Error(`Hay nombres repetidos en la lista: ${duplicates.join(', ')}.`);
+        }
+        return names;
+    }
+
+    function renderRoster() {
+        const room = values().room;
+        if (!roster.length) {
+            rosterTable.innerHTML = '';
+            saveButton.disabled = true;
+            return;
+        }
+        rosterTable.innerHTML = `
+            <table class="admin-table">
+                <thead><tr>
+                    <th>Clan</th><th>P1 posición</th><th>K1</th><th>Puntos P1</th>
+                    <th>P2 posición</th><th>K2</th><th>Puntos P2</th><th>Total</th>
+                </tr></thead>
+                <tbody>${roster.map((row, index) => `
+                    <tr data-roster-row="${index}">
+                        <td>${escapeHtml(row.name)}</td>
+                        <td><input aria-label="Posición P1 de ${escapeHtml(row.name)}" type="number" min="1" max="24" step="1" data-index="${index}" data-field="p1" value="${escapeHtml(row.p1)}"></td>
+                        <td><input aria-label="Kills K1 de ${escapeHtml(row.name)}" type="number" min="0" max="999" step="1" data-index="${index}" data-field="k1" value="${escapeHtml(row.k1)}"></td>
+                        <td data-score="p1">${placementPoints(room, Number(row.p1)) + Number(row.k1 || 0)}</td>
+                        <td><input aria-label="Posición P2 de ${escapeHtml(row.name)}" type="number" min="1" max="24" step="1" data-index="${index}" data-field="p2" value="${escapeHtml(row.p2)}"></td>
+                        <td><input aria-label="Kills K2 de ${escapeHtml(row.name)}" type="number" min="0" max="999" step="1" data-index="${index}" data-field="k2" value="${escapeHtml(row.k2)}"></td>
+                        <td data-score="p2">${placementPoints(room, Number(row.p2)) + Number(row.k2 || 0)}</td>
+                        <td data-score="total">${rowTotal(row, room)}</td>
+                    </tr>`).join('')}</tbody>
+            </table>`;
+        saveButton.disabled = false;
+    }
+
+    function updateRowScore(index) {
+        const row = roster[index];
+        const element = rosterTable.querySelector(`[data-roster-row="${index}"]`);
+        if (!row || !element) return;
+        const room = values().room;
+        element.querySelector('[data-score="p1"]').textContent =
+            String(placementPoints(room, Number(row.p1)) + Number(row.k1 || 0));
+        element.querySelector('[data-score="p2"]').textContent =
+            String(placementPoints(room, Number(row.p2)) + Number(row.k2 || 0));
+        element.querySelector('[data-score="total"]').textContent = String(rowTotal(row, room));
     }
 
     async function checkAdminAccess() {
         const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
         if (sessionError) throw sessionError;
         if (!sessionData.session) return false;
-
         const { data, error } = await supabase
             .from('admin_users')
             .select('user_id')
@@ -59,275 +163,258 @@ function initRankingAdmin() {
         return Boolean(data);
     }
 
-    function weeklyFilters() {
-        return {
-            room: weeklyForm.elements.namedItem('room').value,
-            week_start: weeklyForm.elements.namedItem('week_start').value,
-        };
-    }
-
-    function dailyFilters() {
-        return {
-            room: dailyForm.elements.namedItem('room').value,
-            week_start: dailyForm.elements.namedItem('week_start').value,
-        };
-    }
-
     async function loadWeeklyRecords() {
-        const filters = weeklyFilters();
-        if (!filters.week_start) return;
-        weeklyRows.innerHTML = '<p class="mensaje-cargando">Cargando resultados...</p>';
+        const filter = values();
+        if (!filter.weekStart) return;
+        weeklyRows.innerHTML = '<p class="mensaje-cargando">Cargando ranking semanal…</p>';
         const { data, error } = await supabase
             .from('weekly_rankings')
-            .select('id,room,week_start,clan_name,points,kills')
-            .eq('room', filters.room)
-            .eq('week_start', filters.week_start)
+            .select('clan_name,points,kills')
+            .eq('room', filter.room)
+            .eq('week_start', filter.weekStart)
             .order('points', { ascending: false })
             .order('clan_name', { ascending: true });
         if (error) throw error;
-        weeklyRecords = data || [];
-        if (!weeklyRecords.length) {
+        const records = data || [];
+        if (!records.length) {
             weeklyRows.innerHTML = '<p class="mensaje-cargando">Todavía no hay resultados para esta sala y semana.</p>';
             return;
         }
-
         weeklyRows.innerHTML = `
-            <table class="ranking-admin-table">
-                <thead><tr><th>Clan</th><th>Puntos</th><th>Kills</th><th>Acciones</th></tr></thead>
-                <tbody>${weeklyRecords.map(row => `
-                    <tr>
-                        <td>${escapeHtml(row.clan_name)}</td>
-                        <td>${escapeHtml(row.points)}</td>
-                        <td>${row.kills == null ? '—' : escapeHtml(row.kills)}</td>
-                        <td>
-                            <button class="btn btn-secondary" type="button" data-edit-weekly="${escapeHtml(row.id)}">Editar</button>
-                            <button class="btn btn-secondary" type="button" data-delete-weekly="${escapeHtml(row.id)}">Eliminar</button>
-                        </td>
-                    </tr>`).join('')}
-                </tbody>
+            <table class="admin-table">
+                <thead><tr><th>#</th><th>Clan</th><th>Puntos</th><th>Kills</th></tr></thead>
+                <tbody>${records.map((record, index) => `
+                    <tr><td>${index + 1}</td><td>${escapeHtml(record.clan_name)}</td>
+                    <td>${escapeHtml(record.points)}</td><td>${escapeHtml(record.kills)}</td></tr>
+                `).join('')}</tbody>
             </table>`;
     }
 
-    async function loadDailyRecords() {
-        const filters = dailyFilters();
-        if (!filters.week_start) return;
-        dailyRows.innerHTML = '<p class="mensaje-cargando">Cargando resultados...</p>';
-        const { data, error } = await supabase
-            .from('daily_rankings')
-            .select('id,room,week_start,weekday,clan_name,room_1_points,room_1_kills,room_2_points,room_2_kills,total_points,total_kills')
-            .eq('room', filters.room)
-            .eq('week_start', filters.week_start)
-            .order('weekday', { ascending: true })
-            .order('clan_name', { ascending: true });
-        if (error) throw error;
-        dailyRecords = data || [];
-        if (!dailyRecords.length) {
-            dailyRows.innerHTML = '<p class="mensaje-cargando">Todavía no hay resultados para esta sala y semana.</p>';
+    async function prepareRoster() {
+        const filter = values();
+        let names;
+        try {
+            names = parseClanNames(rosterInput.value);
+        } catch (error) {
+            setMessage(error.message, true);
             return;
         }
-
-        const dayNames = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
-        dailyRows.innerHTML = `
-            <table class="ranking-admin-table">
-                <thead><tr><th>Día</th><th>Clan</th><th>Sala 1 (pts/kills)</th><th>Sala 2 (pts/kills)</th><th>Acciones</th></tr></thead>
-                <tbody>${dailyRecords.map(row => `
-                    <tr>
-                        <td>${dayNames[row.weekday] || row.weekday}</td>
-                        <td>${escapeHtml(row.clan_name)}</td>
-                        <td>${escapeHtml(row.room_1_points)} / ${escapeHtml(row.room_1_kills)}</td>
-                        <td>${escapeHtml(row.room_2_points)} / ${escapeHtml(row.room_2_kills)}</td>
-                        <td>
-                            <button class="btn btn-secondary" type="button" data-edit-daily="${escapeHtml(row.id)}">Editar</button>
-                            <button class="btn btn-secondary" type="button" data-delete-daily="${escapeHtml(row.id)}">Eliminar</button>
-                        </td>
-                    </tr>`).join('')}
-                </tbody>
-            </table>`;
-    }
-
-    async function refreshPublicRanking() {
-        const activeRoom = document.querySelector('#rankingFiltros .filtro-btn.active');
-        if (activeRoom) activeRoom.click();
-    }
-
-    async function saveWeekly(event) {
-        event.preventDefault();
-        const submit = weeklyForm.querySelector('button[type="submit"]');
-        submit.disabled = true;
-        setMessage('Guardando ranking semanal...', false);
-        try {
-            const values = Object.fromEntries(new FormData(weeklyForm).entries());
-            const row = {
-                room: values.room,
-                week_start: values.week_start,
-                clan_name: values.clan_name.trim(),
-                points: Number(values.points),
-                kills: values.kills === '' ? null : Number(values.kills),
+        if (!names.length) {
+            setMessage('Pega primero la lista de clanes, con un clan por línea.', true);
+            return;
+        }
+        if (!filter.weekStart) {
+            setMessage('Selecciona el lunes de inicio de semana.', true);
+            return;
+        }
+        setMessage('Buscando resultados guardados para ese día…');
+        const { data, error } = await supabase
+            .from('daily_rankings')
+            .select('id,clan_name,room_1_position,room_1_points,room_1_kills,room_2_position,room_2_points,room_2_kills')
+            .eq('room', filter.room)
+            .eq('week_start', filter.weekStart)
+            .eq('weekday', filter.weekday);
+        if (error) throw error;
+        existingRows = data || [];
+        const existingByName = new Map(existingRows.map(row => [row.clan_name.toLocaleLowerCase('es'), row]));
+        roster = names.map(name => {
+            const existing = existingByName.get(name.toLocaleLowerCase('es'));
+            return {
+                name: existing ? existing.clan_name : name,
+                p1: existing && existing.room_1_position != null ? String(existing.room_1_position) : '',
+                k1: existing ? String(existing.room_1_kills || 0) : '0',
+                p2: existing && existing.room_2_position != null ? String(existing.room_2_position) : '',
+                k2: existing ? String(existing.room_2_kills || 0) : '0',
             };
-            const editingId = values.id;
-            const result = editingId
-                ? await supabase.from('weekly_rankings').update(row).eq('id', editingId)
-                : await supabase.from('weekly_rankings').upsert(row, {
-                    onConflict: 'room,week_start,clan_name',
-                });
-            if (result.error) throw result.error;
-            weeklyForm.reset();
-            weeklyForm.elements.namedItem('week_start').value = defaultWeek;
-            await loadWeeklyRecords();
-            await refreshPublicRanking();
-            setMessage('Ranking semanal guardado.', false);
-        } catch (error) {
-            console.error('Error al guardar el ranking semanal:', error);
-            setMessage('No se pudo guardar. Revisa los datos y que tu cuenta tenga permisos de administrador.', true);
-        } finally {
-            submit.disabled = false;
-        }
-    }
-
-    async function saveDaily(event) {
-        event.preventDefault();
-        const submit = dailyForm.querySelector('button[type="submit"]');
-        submit.disabled = true;
-        setMessage('Guardando resultado diario...', false);
-        try {
-            const values = Object.fromEntries(new FormData(dailyForm).entries());
-            const room1Points = Number(values.room_1_points);
-            const room1Kills = Number(values.room_1_kills);
-            const room2Points = Number(values.room_2_points);
-            const room2Kills = Number(values.room_2_kills);
-            const row = {
-                room: values.room,
-                week_start: values.week_start,
-                weekday: Number(values.weekday),
-                clan_name: values.clan_name.trim(),
-                room_1_points: room1Points,
-                room_1_kills: room1Kills,
-                room_2_points: room2Points,
-                room_2_kills: room2Kills,
-                total_points: room1Points + room2Points,
-                total_kills: room1Kills + room2Kills,
-            };
-            const editingId = values.id;
-            const result = editingId
-                ? await supabase.from('daily_rankings').update(row).eq('id', editingId)
-                : await supabase.from('daily_rankings').upsert(row, {
-                    onConflict: 'room,week_start,weekday,clan_name',
-                });
-            if (result.error) throw result.error;
-            dailyForm.reset();
-            dailyForm.elements.namedItem('week_start').value = defaultWeek;
-            await loadDailyRecords();
-            await refreshPublicRanking();
-            setMessage('Resultado diario guardado.', false);
-        } catch (error) {
-            console.error('Error al guardar el resultado diario:', error);
-            setMessage('No se pudo guardar. Revisa los datos y que tu cuenta tenga permisos de administrador.', true);
-        } finally {
-            submit.disabled = false;
-        }
-    }
-
-    async function deleteRecord(table, id, reload) {
-        if (!window.confirm('¿Eliminar este resultado del ranking?')) return;
-        setMessage('Eliminando resultado...', false);
-        try {
-            const { error } = await supabase.from(table).delete().eq('id', id);
-            if (error) throw error;
-            await reload();
-            await refreshPublicRanking();
-            setMessage('Resultado eliminado.', false);
-        } catch (error) {
-            console.error('Error al eliminar resultado del ranking:', error);
-            setMessage('No se pudo eliminar. Comprueba los permisos de administrador.', true);
-        }
-    }
-
-    weeklyForm.addEventListener('submit', saveWeekly);
-    dailyForm.addEventListener('submit', saveDaily);
-    weeklyForm.addEventListener('change', () => loadWeeklyRecords().catch(error => {
-        console.error('Error al cargar resultados semanales:', error);
-        setMessage('No se pudieron cargar los resultados semanales.', true);
-    }));
-    dailyForm.addEventListener('change', () => loadDailyRecords().catch(error => {
-        console.error('Error al cargar resultados diarios:', error);
-        setMessage('No se pudieron cargar los resultados diarios.', true);
-    }));
-
-    weeklyForm.addEventListener('reset', () => {
-        window.setTimeout(() => {
-            weeklyForm.elements.namedItem('week_start').value = defaultWeek;
-            loadWeeklyRecords().catch(error => {
-                console.error('Error al cargar resultados semanales:', error);
-                setMessage('No se pudieron cargar los resultados semanales.', true);
-            });
-        }, 0);
-    });
-    dailyForm.addEventListener('reset', () => {
-        window.setTimeout(() => {
-            dailyForm.elements.namedItem('week_start').value = defaultWeek;
-            loadDailyRecords().catch(error => {
-                console.error('Error al cargar resultados diarios:', error);
-                setMessage('No se pudieron cargar los resultados diarios.', true);
-            });
-        }, 0);
-    });
-
-    weeklyRows.addEventListener('click', event => {
-        const editButton = event.target.closest('[data-edit-weekly]');
-        const deleteButton = event.target.closest('[data-delete-weekly]');
-        if (editButton) {
-            const row = weeklyRecords.find(item => item.id === editButton.dataset.editWeekly);
-            if (!row) return;
-            weeklyForm.elements.namedItem('id').value = row.id;
-            weeklyForm.elements.namedItem('room').value = row.room;
-            weeklyForm.elements.namedItem('week_start').value = row.week_start;
-            weeklyForm.elements.namedItem('clan_name').value = row.clan_name;
-            weeklyForm.elements.namedItem('points').value = row.points;
-            weeklyForm.elements.namedItem('kills').value = row.kills == null ? '' : row.kills;
-            setMessage('Editando resultado semanal.', false);
-        } else if (deleteButton) {
-            deleteRecord('weekly_rankings', deleteButton.dataset.deleteWeekly, loadWeeklyRecords);
-        }
-    });
-
-    dailyRows.addEventListener('click', event => {
-        const editButton = event.target.closest('[data-edit-daily]');
-        const deleteButton = event.target.closest('[data-delete-daily]');
-        if (editButton) {
-            const row = dailyRecords.find(item => item.id === editButton.dataset.editDaily);
-            if (!row) return;
-            dailyForm.elements.namedItem('id').value = row.id;
-            dailyForm.elements.namedItem('room').value = row.room;
-            dailyForm.elements.namedItem('week_start').value = row.week_start;
-            dailyForm.elements.namedItem('weekday').value = String(row.weekday);
-            dailyForm.elements.namedItem('clan_name').value = row.clan_name;
-            dailyForm.elements.namedItem('room_1_points').value = row.room_1_points;
-            dailyForm.elements.namedItem('room_1_kills').value = row.room_1_kills;
-            dailyForm.elements.namedItem('room_2_points').value = row.room_2_points;
-            dailyForm.elements.namedItem('room_2_kills').value = row.room_2_kills;
-            setMessage('Editando resultado diario.', false);
-        } else if (deleteButton) {
-            deleteRecord('daily_rankings', deleteButton.dataset.deleteDaily, loadDailyRecords);
-        }
-    });
-
-    document.getElementById('rankingAdminModes').addEventListener('click', event => {
-        const button = event.target.closest('[data-mode]');
-        if (!button) return;
-        document.querySelectorAll('#rankingAdminModes .filtro-btn').forEach(item => {
-            item.classList.toggle('active', item === button);
         });
-        const isWeekly = button.dataset.mode === 'weekly';
-        weeklyPanel.hidden = !isWeekly;
-        dailyPanel.hidden = isWeekly;
+        renderRoster();
+        const matched = roster.filter(row => existingByName.has(row.name.toLocaleLowerCase('es'))).length;
+        setMessage(`${roster.length} clanes listos; ${matched} ya tenían resultados guardados.`, false);
+    }
+
+    function validateRoster() {
+        const usedPositions = { p1: new Map(), p2: new Map() };
+        for (const [index, row] of roster.entries()) {
+            for (const field of ['p1', 'p2']) {
+                if (row[field] === '') continue;
+                const position = Number(row[field]);
+                if (!Number.isInteger(position) || position < 1 || position > 24) {
+                    throw new Error(`La posición ${field.toUpperCase()} del clan "${row.name}" debe ser un número entero entre 1 y 24.`);
+                }
+                if (usedPositions[field].has(position)) {
+                    throw new Error(`La posición ${position} de ${field.toUpperCase()} está repetida entre "${usedPositions[field].get(position)}" y "${row.name}".`);
+                }
+                usedPositions[field].set(position, row.name);
+            }
+            for (const field of ['k1', 'k2']) {
+                const kills = Number(row[field]);
+                if (!Number.isInteger(kills) || kills < 0 || kills > 999) {
+                    throw new Error(`Las kills ${field.toUpperCase()} del clan "${row.name}" deben ser un entero entre 0 y 999.`);
+                }
+            }
+        }
+    }
+
+    async function saveRoster() {
+        const saveButton = document.getElementById('saveRankingRoster');
+        if (!roster.length) {
+            setMessage('Prepara una lista antes de guardar.', true);
+            return;
+        }
+        saveButton.disabled = true;
+        setMessage('Validando resultados…');
+        let mutationStarted = false;
+        let weeklyUpdated = false;
+        const filter = values();
+        try {
+            const monday = new Date(`${filter.weekStart}T00:00:00`);
+            if (Number.isNaN(monday.getTime()) || monday.getDay() !== 1) {
+                throw new Error('La fecha de inicio de semana debe ser un lunes.');
+            }
+            if (filter.weekday < 1 || filter.weekday > 5) {
+                throw new Error('Selecciona un día válido entre lunes y viernes.');
+            }
+            validateRoster();
+            const names = new Set(roster.map(row => row.name.toLocaleLowerCase('es')));
+            const removedRows = existingRows.filter(row => !names.has(row.clan_name.toLocaleLowerCase('es')));
+            if (removedRows.length && !window.confirm(
+                `La lista pegada no incluye ${removedRows.length} clan(es) que ya tenían resultados ese día. ¿Quieres reemplazar la lista y eliminarlos?`
+            )) {
+                setMessage('Guardado cancelado; no se modificaron resultados.', false);
+                return;
+            }
+
+            const records = roster.map(row => {
+                const position1 = row.p1 === '' ? null : Number(row.p1);
+                const position2 = row.p2 === '' ? null : Number(row.p2);
+                const kills1 = Number(row.k1);
+                const kills2 = Number(row.k2);
+                const room1Points = placementPoints(filter.room, position1);
+                const room2Points = placementPoints(filter.room, position2);
+                return {
+                    room: filter.room,
+                    week_start: filter.weekStart,
+                    weekday: filter.weekday,
+                    clan_name: row.name,
+                    room_1_position: position1,
+                    room_1_points: room1Points,
+                    room_1_kills: kills1,
+                    room_2_position: position2,
+                    room_2_points: room2Points,
+                    room_2_kills: kills2,
+                    total_points: room1Points + kills1 + room2Points + kills2,
+                    total_kills: kills1 + kills2,
+                };
+            });
+            setMessage('Guardando resultados diarios…');
+            const { error: saveError } = await supabase
+                .from('daily_rankings')
+                .upsert(records, { onConflict: 'room,week_start,weekday,clan_name' });
+            if (saveError) throw saveError;
+            mutationStarted = true;
+
+            if (removedRows.length) {
+                const { error: deleteError } = await supabase
+                    .from('daily_rankings')
+                    .delete()
+                    .in('id', removedRows.map(row => row.id));
+                if (deleteError) throw deleteError;
+            }
+            setMessage('Actualizando ranking semanal…');
+            const { error: weeklyError } = await supabase.rpc('refresh_weekly_rankings', {
+                p_room: filter.room,
+                p_week_start: filter.weekStart,
+            });
+            if (weeklyError) throw weeklyError;
+            weeklyUpdated = true;
+            await Promise.all([loadWeeklyRecords(), prepareRoster()]);
+            setMessage('Resultados guardados y ranking semanal actualizado.', false);
+        } catch (error) {
+            console.error('Error al guardar el ranking diario:', error);
+            if (mutationStarted && !weeklyUpdated) {
+                const { error: refreshError } = await supabase.rpc('refresh_weekly_rankings', {
+                    p_room: filter.room,
+                    p_week_start: filter.weekStart,
+                });
+                if (refreshError) console.error('No se pudo sincronizar el ranking semanal después de un error:', refreshError);
+            }
+            setMessage(error && error.message
+                ? `No se pudo guardar: ${error.message}`
+                : 'No se pudo guardar el ranking diario.', true);
+        } finally {
+            saveButton.disabled = roster.length === 0;
+        }
+    }
+
+    form.elements.namedItem('week_start').value = defaultWeek;
+    updateScoringNote();
+
+    document.getElementById('parseRankingRoster').addEventListener('click', () => {
+        prepareRoster().catch(error => {
+            console.error('Error al preparar la lista de clanes:', error);
+            setMessage(`No se pudo preparar la lista: ${error.message || 'error de base de datos'}`, true);
+        });
     });
+    document.getElementById('clearRankingRoster').addEventListener('click', () => {
+        rosterInput.value = '';
+        roster = [];
+        existingRows = [];
+        renderRoster();
+        setMessage('Lista limpiada.', false);
+    });
+    rosterInput.addEventListener('input', () => {
+        if (!roster.length) return;
+        roster = [];
+        existingRows = [];
+        renderRoster();
+        setMessage('La lista cambió. Pulsa «Preparar lista» antes de guardar.', false);
+    });
+    rosterTable.addEventListener('input', event => {
+        const input = event.target.closest('[data-index][data-field]');
+        if (!input) return;
+        const row = roster[Number(input.dataset.index)];
+        if (!row) return;
+        row[input.dataset.field] = input.value;
+        updateRowScore(Number(input.dataset.index));
+    });
+    form.elements.namedItem('room').addEventListener('change', () => {
+        roster = [];
+        existingRows = [];
+        updateScoringNote();
+        renderRoster();
+        loadWeeklyRecords().catch(error => {
+            console.error('Error al cargar el ranking semanal:', error);
+            setMessage(`No se pudo cargar el semanal: ${error.message || 'error de base de datos'}`, true);
+        });
+    });
+    form.elements.namedItem('week_start').addEventListener('change', () => {
+        roster = [];
+        existingRows = [];
+        renderRoster();
+        loadWeeklyRecords().catch(error => {
+            console.error('Error al cargar el ranking semanal:', error);
+            setMessage(`No se pudo cargar el semanal: ${error.message || 'error de base de datos'}`, true);
+        });
+    });
+    form.elements.namedItem('weekday').addEventListener('change', () => {
+        roster = [];
+        existingRows = [];
+        renderRoster();
+        setMessage('Cambió el día. Pulsa «Preparar lista» para cargar los resultados de esa fecha.', false);
+    });
+    saveButton.addEventListener('click', saveRoster);
 
     checkAdminAccess().then(isAdmin => {
-        if (!isAdmin) return;
-        adminPanel.hidden = false;
-        return Promise.all([loadWeeklyRecords(), loadDailyRecords()]);
+        if (!isAdmin) {
+            setMessage('Inicia sesión con una cuenta autorizada para guardar rankings.', true);
+            saveButton.disabled = true;
+            document.getElementById('parseRankingRoster').disabled = true;
+            return;
+        }
+        return loadWeeklyRecords();
     }).catch(error => {
-        console.error('Error al comprobar permisos del panel de ranking:', error);
-        setMessage('No se pudo verificar el acceso administrativo.', true);
+        console.error('Error al comprobar permisos del ranking:', error);
+        setMessage(`No se pudo verificar el acceso: ${error.message || 'error de sesión'}`, true);
+        saveButton.disabled = true;
     });
 }

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Panel de administración — Nexus Community</title>
+    <link rel="icon" type="image/png" href="logo/logo.png">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;900&family=Rajdhani:wght@400;600;700&display=swap">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .admin-shell { max-width: 1180px; margin: 0 auto; }
+        .admin-panel[hidden], .admin-tab[hidden] { display: none; }
+        .admin-tabs { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.5rem 0; }
+        .admin-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin: 1rem 0; }
+        .admin-form label { display: grid; align-content: start; gap: .35rem; }
+        .admin-form input, .admin-form select, .admin-form textarea {
+            width: 100%; padding: .7rem; border: 1px solid var(--border-light);
+            border-radius: var(--radius-sm); background: var(--bg-card); color: var(--text);
+        }
+        .admin-form textarea { min-height: 100px; resize: vertical; }
+        .admin-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+        .admin-table-wrap { overflow-x: auto; margin: 1rem 0; }
+        .admin-table { width: 100%; min-width: 680px; border-collapse: collapse; }
+        .admin-table th, .admin-table td { padding: .65rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+        .admin-table th { color: var(--text-muted); }
+        .admin-table input { width: 5.5rem; padding: .55rem; border: 1px solid var(--border-light); border-radius: var(--radius-sm); background: var(--bg-card); color: var(--text); }
+        .admin-status { min-height: 1.5em; }
+        .admin-status[data-error="true"] { color: var(--danger); }
+        .admin-status[data-error="false"] { color: var(--success); }
+        .admin-note { padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+        .admin-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
+        .admin-check { display: flex !important; grid-template-columns: auto 1fr; align-items: center; }
+        @media (max-width: 640px) {
+            .admin-form { grid-template-columns: 1fr; }
+            .admin-tabs .filtro-btn { flex: 1 1 45%; }
+        }
+    </style>
+</head>
+<body>
+    <div id="navbar"></div>
+    <main>
+        <section class="page-hero">
+            <div class="container">
+                <h1 class="section-title">Panel de administración</h1>
+                <p class="section-subtitle">Rankings, clanes, solicitudes y sanciones.</p>
+            </div>
+        </section>
+        <section class="section" style="padding-top:0">
+            <div class="container admin-shell">
+                <p id="adminAccessStatus" class="admin-status" role="status" aria-live="polite">Verificando acceso…</p>
+                <section id="adminDashboard" class="admin-panel" hidden>
+                    <div class="admin-toolbar">
+                        <p id="adminUserLabel" class="text-muted"></p>
+                        <button id="adminSignOut" class="btn btn-secondary" type="button">Cerrar sesión</button>
+                    </div>
+                    <div class="admin-tabs" role="tablist" aria-label="Secciones de administración">
+                        <button class="filtro-btn active" type="button" data-admin-tab="ranking">Ranking diario</button>
+                        <button class="filtro-btn" type="button" data-admin-tab="clans">Clanes</button>
+                        <button class="filtro-btn" type="button" data-admin-tab="applications">Solicitudes</button>
+                        <button class="filtro-btn" type="button" data-admin-tab="sanctions">Sanciones</button>
+                    </div>
+
+                    <section class="search-panel admin-tab" data-admin-panel="ranking">
+                        <h2>Cargar resultados desde WhatsApp</h2>
+                        <p class="text-muted">Pega un clan por línea. Después completa su posición y kills en P1 y P2; los puntos se calculan solos.</p>
+                        <form id="rankingBulkForm" class="admin-form">
+                            <label>Sala
+                                <select name="room" required>
+                                    <option value="dynasty">Dynasty Room</option>
+                                    <option value="limited">Limited Room</option>
+                                    <option value="vixen">Vixen Room</option>
+                                    <option value="empire">Empire Room</option>
+                                </select>
+                            </label>
+                            <label>Inicio de semana (lunes)
+                                <input name="week_start" type="date" required>
+                            </label>
+                            <label>Día
+                                <select name="weekday" required>
+                                    <option value="1">Lunes</option>
+                                    <option value="2">Martes</option>
+                                    <option value="3">Miércoles</option>
+                                    <option value="4">Jueves</option>
+                                    <option value="5">Viernes</option>
+                                </select>
+                            </label>
+                            <label class="admin-note">Lista de clanes
+                                <textarea id="rankingRosterInput" name="roster" required placeholder="01. Clan Alpha&#10;02. Clan Bravo&#10;03. Clan Charlie"></textarea>
+                            </label>
+                            <div class="admin-actions">
+                                <button class="btn btn-primary" type="button" id="parseRankingRoster">Preparar lista</button>
+                                <button class="btn btn-secondary" type="button" id="clearRankingRoster">Limpiar</button>
+                            </div>
+                        </form>
+                        <p id="rankingAdminMessage" class="admin-status" role="status" aria-live="polite"></p>
+                        <p id="rankingScoringNote" class="text-muted"></p>
+                        <div id="rankingRosterTable" class="admin-table-wrap"></div>
+                        <div class="admin-actions">
+                            <button id="saveRankingRoster" class="btn btn-primary" type="button" disabled>Guardar resultados y actualizar semanal</button>
+                        </div>
+                        <h3>Ranking semanal de la sala</h3>
+                        <div id="weeklyAdminRows" class="admin-table-wrap"></div>
+                    </section>
+
+                    <section class="search-panel admin-tab" data-admin-panel="clans" hidden>
+                        <div class="admin-toolbar">
+                            <div>
+                                <h2>Administrar clanes</h2>
+                                <p class="text-muted">Los contactos solo están disponibles para administradores.</p>
+                            </div>
+                            <button id="newClanButton" class="btn btn-secondary" type="button">Nuevo clan</button>
+                        </div>
+                        <form id="clanAdminForm" class="admin-form" hidden>
+                            <input name="id" type="hidden">
+                            <label>Nombre del clan<input name="name" maxlength="120" required></label>
+                            <label>Etiqueta<input name="tag" maxlength="30"></label>
+                            <label>ID de origen<input name="source_id" maxlength="120"></label>
+                            <label>URL del logo<input name="logo_url" type="url" maxlength="2048"></label>
+                            <label>Medallas de oro<input name="gold_medals" type="number" min="0" step="1" value="0" required></label>
+                            <label>Medallas de plata<input name="silver_medals" type="number" min="0" step="1" value="0" required></label>
+                            <label>Medallas de bronce<input name="bronze_medals" type="number" min="0" step="1" value="0" required></label>
+                            <label>Nombre del líder<input name="leader_name" maxlength="120"></label>
+                            <label>Teléfono del líder<input name="leader_phone" maxlength="40"></label>
+                            <label>Nombre del colíder 1<input name="co_leader_1_name" maxlength="120"></label>
+                            <label>Teléfono del colíder 1<input name="co_leader_1_phone" maxlength="40"></label>
+                            <label>Nombre del colíder 2<input name="co_leader_2_name" maxlength="120"></label>
+                            <label>Teléfono del colíder 2<input name="co_leader_2_phone" maxlength="40"></label>
+                            <div class="admin-actions">
+                                <button class="btn btn-primary" type="submit">Guardar clan</button>
+                                <button id="cancelClanEdit" class="btn btn-secondary" type="button">Cancelar</button>
+                            </div>
+                        </form>
+                        <p id="clanAdminMessage" class="admin-status" role="status" aria-live="polite"></p>
+                        <div id="clanAdminRows" class="admin-table-wrap"></div>
+                    </section>
+
+                    <section class="search-panel admin-tab" data-admin-panel="applications" hidden>
+                        <h2>Solicitudes de clanes</h2>
+                        <p id="applicationAdminMessage" class="admin-status" role="status" aria-live="polite"></p>
+                        <div id="applicationAdminRows" class="admin-table-wrap"></div>
+                    </section>
+
+                    <section class="search-panel admin-tab" data-admin-panel="sanctions" hidden>
+                        <div class="admin-toolbar">
+                            <div>
+                                <h2>Administrar sanciones</h2>
+                                <p class="text-muted">Gestiona reportes de clanes y jugadores.</p>
+                            </div>
+                            <button id="newSanctionButton" class="btn btn-secondary" type="button">Nueva sanción</button>
+                        </div>
+                        <form id="sanctionAdminForm" class="admin-form" hidden>
+                            <input name="id" type="hidden">
+                            <label>Tipo
+                                <select name="record_type" required>
+                                    <option value="player">Jugador</option>
+                                    <option value="clan">Clan</option>
+                                </select>
+                            </label>
+                            <label>Clan<input name="clan_name" maxlength="120"></label>
+                            <label>Teléfono del líder<input name="leader_phone" maxlength="40"></label>
+                            <label>Nombre del jugador<input name="player_name" maxlength="120"></label>
+                            <label>UID del jugador<input name="player_uid" maxlength="80"></label>
+                            <label>Comunidad<input name="community" maxlength="120"></label>
+                            <label>Motivo<textarea name="reason" maxlength="2000"></textarea></label>
+                            <label>Enlaces de evidencia (uno por línea)<textarea name="evidence_urls" placeholder="https://…"></textarea></label>
+                            <label>Notas internas<textarea name="notes" maxlength="4000"></textarea></label>
+                            <div class="admin-actions">
+                                <button class="btn btn-primary" type="submit">Guardar sanción</button>
+                                <button id="cancelSanctionEdit" class="btn btn-secondary" type="button">Cancelar</button>
+                            </div>
+                        </form>
+                        <p id="sanctionAdminMessage" class="admin-status" role="status" aria-live="polite"></p>
+                        <div id="sanctionAdminRows" class="admin-table-wrap"></div>
+                    </section>
+                </section>
+            </div>
+        </section>
+    </main>
+    <footer class="nx-footer">
+        <div class="nx-footer-bottom"><p>© 2026 Nexus Community — Call of Duty Mobile</p></div>
+    </footer>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/config-global.js"></script>
+    <script src="js/supabase-client.js"></script>
+    <script src="js/theme.js"></script>
+    <script src="js/navbar.js"></script>
+    <script src="js/ranking-admin.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+</html>

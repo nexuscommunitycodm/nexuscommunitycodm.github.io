@@ -15,28 +15,9 @@ const CONFIG = {
     SUPABASE_URL: 'https://uljnvqhodhijfzpsbzxd.supabase.co',
     SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_g53y5LAGdcTaEVubVz4Q3w_66clhCTh',
 
-    // ── Hojas de cálculo ──
-    // Clanes + puestos 1º / 2º / 3º (Oro, Plata, Bronce)
-    CLANES_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRokGDiYpw_QV0WtS7dqPXdZFsBRrQWawAH5kzK9Jodgun6Cy2lNalOhRiE6XIZ69pwtJFwHWmZBRTP/pub?gid=2010911080&single=true&output=csv',
-
-    // Videos de torneos (col: timestamp | URL Drive)
-    // Clave = fecha del torneo YYYY-MM-DD
-    TORNEO_VIDEOS_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRokGDiYpw_QV0WtS7dqPXdZFsBRrQWawAH5kzK9Jodgun6Cy2lNalOhRiE6XIZ69pwtJFwHWmZBRTP/pub?gid=90932125&single=true&output=csv',
+    // Los datos públicos se consultan desde las tablas de Supabase.
+    // Fecha del torneo YYYY-MM-DD para el video destacado.
     TORNEO_VIDEOS_FECHA: '2026-04-11', // torneo 11/4/2026
-
-    TORNEO_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRokGDiYpw_QV0WtS7dqPXdZFsBRrQWawAH5kzK9Jodgun6Cy2lNalOhRiE6XIZ69pwtJFwHWmZBRTP/pub?gid=218312983&single=true&output=csv',
-
-    // Ranking semanal de puntos por room (publica cada hoja como CSV)
-    SEMANAL_DYNASTY_URL:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vQExyf8CupHfL_COvONZSpE5KDHEwobVMnJsDPa3yEr3VruVRRpy2jedhNsJT20MlTm6edcdieFIX_S/pub?gid=1647175282&single=true&output=csv',
-    SEMANAL_LIMITED_URL:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vQdSeXeMNDxDC2az_HTpso5uReMuQh4nYJxFtNjuyIesGvImgiHARnqW7GgYdL7Yfmzvj5f2CWDrL7G/pub?gid=1647175282&single=true&output=csv',
-    SEMANAL_VIXEN_URL:    'https://docs.google.com/spreadsheets/d/e/2PACX-1vSLMRkjYbFqEgjwc1XgcsrWqYpwwiRjbvpOZNuh9jBQ49pFTVumMeAEaITNl0BR-vk0esOgPfNV8rmK/pub?gid=1647175282&single=true&output=csv',
-    SEMANAL_EMPIRE_URL:   'https://docs.google.com/spreadsheets/d/e/2PACX-1vSeTjwI1vz-7zuWFUs95mQDPCtl-fKZWtvwg0qySlwQ-8xjgt0QTSSI2m5FDziQVnMGZGqW0H3mNSBL/pub?gid=1647175282&single=true&output=csv',
-
-    // Diarios / sanciones (opcional, por room)
-    DIARIOS_DYNASTY_URL:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vQExyf8CupHfL_COvONZSpE5KDHEwobVMnJsDPa3yEr3VruVRRpy2jedhNsJT20MlTm6edcdieFIX_S/pub?gid=326011087&single=true&output=csv',
-    DIARIOS_LIMITED_URL:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vQdSeXeMNDxDC2az_HTpso5uReMuQh4nYJxFtNjuyIesGvImgiHARnqW7GgYdL7Yfmzvj5f2CWDrL7G/pub?gid=326011087&single=true&output=csv',
-    DIARIOS_VIXEN_URL:    'https://docs.google.com/spreadsheets/d/e/2PACX-1vSLMRkjYbFqEgjwc1XgcsrWqYpwwiRjbvpOZNuh9jBQ49pFTVumMeAEaITNl0BR-vk0esOgPfNV8rmK/pub?gid=326011087&single=true&output=csv',
-    DIARIOS_EMPIRE_URL:   'https://docs.google.com/spreadsheets/d/e/2PACX-1vSeTjwI1vz-7zuWFUs95mQDPCtl-fKZWtvwg0qySlwQ-8xjgt0QTSSI2m5FDziQVnMGZGqW0H3mNSBL/pub?gid=326011087&single=true&output=csv',
 
     LOGO_FOLDER:    'logos',
     LOGO_EXTENSION: 'jpg',
@@ -167,7 +148,10 @@ function getSheetCacheKeys(url) {
 }
 
 async function fetchSheetData(url) {
-    url = url || CONFIG.CLANES_URL;
+    if (typeof url !== 'string' || !url.trim()) {
+        throw new Error('Se requiere una URL de hoja de cálculo.');
+    }
+    url = url.trim();
     const keys = getSheetCacheKeys(url);
     const cached = localStorage.getItem(keys.data);
     const ts = localStorage.getItem(keys.time);

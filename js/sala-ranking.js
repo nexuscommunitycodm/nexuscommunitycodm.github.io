@@ -44,7 +44,7 @@
     function topP(items, keyP, keyK, limit) {
         return [...items]
             .filter(x => x[keyP] > 0)
-            .sort((a, b) => b[keyP] - a[keyP] || b[keyK] - a[keyK])
+            .sort((a, b) => a[keyP] - b[keyP] || b[keyK] - a[keyK])
             .slice(0, limit);
     }
 
@@ -225,7 +225,7 @@
             if (latestDaily && latestDaily.length) {
                 const { data, error } = await window.nexusSupabase
                     .from('daily_rankings')
-                    .select('weekday,clan_name,room_1_points,room_1_kills,room_2_points,room_2_kills,total_points,total_kills')
+                    .select('weekday,clan_name,room_1_position,room_1_points,room_1_kills,room_2_position,room_2_points,room_2_kills,total_points,total_kills')
                     .eq('room', salaId)
                     .eq('week_start', latestDaily[0].week_start)
                     .order('weekday', { ascending: true })
@@ -239,9 +239,9 @@
                     if (!_byDay[day]) _byDay[day] = [];
                     _byDay[day].push({
                         nombre: row.clan_name,
-                        p1: Number(row.room_1_points) || 0,
+                        p1: Number(row.room_1_position) || 0,
                         k1: Number(row.room_1_kills) || 0,
-                        p2: Number(row.room_2_points) || 0,
+                        p2: Number(row.room_2_position) || 0,
                         k2: Number(row.room_2_kills) || 0,
                         total: Number(row.total_points) || 0,
                         k: Number(row.total_kills) || 0,

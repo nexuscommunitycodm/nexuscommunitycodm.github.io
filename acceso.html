@@ -41,8 +41,7 @@
         <section class="section" style="padding-top:0">
             <div class="container">
                 <form id="accessForm" class="search-panel access-form">
-                    <button class="btn btn-primary" id="googleSignIn" type="button">Continuar con Google</button>
-                    <p class="text-muted">O usa tu correo y contraseña.</p>
+                    <p class="text-muted">Inicia sesión con tu correo y contraseña.</p>
                     <label>
                         Correo electrónico
                         <input id="accessEmail" type="email" autocomplete="email" required>
@@ -60,7 +59,7 @@
                 </form>
                 <section id="accessSession" class="search-panel access-form access-session" hidden>
                     <p>Sesión iniciada como <strong id="accessUserEmail"></strong>.</p>
-                    <a class="btn btn-primary" href="registro-clan.html">Continuar al registro del clan</a>
+                    <a id="accessContinueLink" class="btn btn-primary" href="registro-clan.html">Continuar</a>
                     <button class="btn btn-secondary" id="accessSignOut" type="button">Cerrar sesión</button>
                     <p id="sessionStatus" class="access-status" role="status" aria-live="polite"></p>
                 </section>

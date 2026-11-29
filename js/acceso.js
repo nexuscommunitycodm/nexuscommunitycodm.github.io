@@ -20,15 +20,14 @@ async function initAccess() {
 
     const emailInput = document.getElementById('accessEmail');
     const passwordInput = document.getElementById('accessPassword');
-    const googleButton = document.getElementById('googleSignIn');
     const signUpButton = document.getElementById('emailSignUp');
     const signOutButton = document.getElementById('accessSignOut');
     const signInButton = document.getElementById('emailSignIn');
     const userEmail = document.getElementById('accessUserEmail');
+    const continueLink = document.getElementById('accessContinueLink');
     const redirectTo = new URL('acceso.html?next=registro-clan.html', window.location.href).href;
 
     function setBusy(busy) {
-        googleButton.disabled = busy;
         signUpButton.disabled = busy;
         signInButton.disabled = busy;
     }
@@ -37,10 +36,27 @@ async function initAccess() {
         window.location.replace('registro-clan.html');
     }
 
+    function continueToRequestedPage() {
+        const next = new URLSearchParams(window.location.search).get('next');
+        if (next === 'admin.html') {
+            window.location.replace('admin.html');
+            return;
+        }
+        continueToRegistration();
+    }
+
     function showSession(email) {
         form.hidden = true;
         sessionPanel.hidden = false;
         userEmail.textContent = email || 'tu cuenta';
+        const next = new URLSearchParams(window.location.search).get('next');
+        if (next === 'admin.html') {
+            continueLink.href = 'admin.html';
+            continueLink.textContent = 'Abrir panel de administración';
+        } else {
+            continueLink.href = 'registro-clan.html';
+            continueLink.textContent = 'Continuar al registro del clan';
+        }
     }
 
     async function showCurrentSession() {
@@ -49,11 +65,13 @@ async function initAccess() {
         if (!data.session) return false;
 
         const next = new URLSearchParams(window.location.search).get('next');
-        if (!next || next === 'registro-clan.html') {
+        if (next === 'admin.html') {
+            window.location.replace('admin.html');
+        } else if (!next || next === 'registro-clan.html') {
             continueToRegistration();
-            return true;
+        } else {
+            showSession(data.session.user.email);
         }
-        showSession(data.session.user.email);
         return true;
     }
 
@@ -63,22 +81,6 @@ async function initAccess() {
         console.error('Error al comprobar la sesión:', error);
         status.textContent = 'No se pudo validar la sesión. Recarga la página e inténtalo de nuevo.';
     }
-
-    googleButton.addEventListener('click', async () => {
-        status.textContent = '';
-        setBusy(true);
-        try {
-            const { error } = await supabase.auth.signInWithOAuth({
-                provider: 'google',
-                options: { redirectTo },
-            });
-            if (error) throw error;
-        } catch (error) {
-            console.error('Error al iniciar sesión con Google:', error);
-            status.textContent = 'No se pudo iniciar sesión con Google. Inténtalo de nuevo.';
-            setBusy(false);
-        }
-    });
 
     form.addEventListener('submit', async event => {
         event.preventDefault();
@@ -90,7 +92,7 @@ async function initAccess() {
                 password: passwordInput.value,
             });
             if (error) throw error;
-            continueToRegistration();
+            continueToRequestedPage();
         } catch (error) {
             console.error('Error al iniciar sesión con correo:', error);
             status.textContent = 'No se pudo iniciar sesión. Revisa tus datos o crea una cuenta.';

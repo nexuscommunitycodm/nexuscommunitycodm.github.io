@@ -22,6 +22,7 @@
         { href: 'streamers.html', label: 'Streamers' },
         { href: 'reglas-champ.html', label: 'Reglas' },
         { href: 'settings.html', label: 'Config' },
+        { href: 'admin.html', label: 'Panel Admin' },
     ];
 
     const ACCESS_URL = 'acceso.html';
